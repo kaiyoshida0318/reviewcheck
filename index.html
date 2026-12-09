@@ -1574,7 +1574,7 @@ body.resize-mode .col-align-btns { display: flex; }
       </div>
     </div>
     <!-- v8.13: バージョンはショップ切替のすぐ右に置く(右側が混むため) -->
-    <span class="build-date">v8.40</span>
+    <span class="build-date">v8.42</span>
   </div>
 
   <div class="header-right">
@@ -3284,6 +3284,14 @@ let currentSalesMonth = null; // 選択中の表示月 (例: '2026-03')
 let currentRankingFilter = 'all';
 // v8.36: 1枚目系モードの「進行分」(= 1枚目変更で何も押していないとき)に出す状態
 const RF_PROGRESS_TYPES = ['pending', 'watch_added', 'watch_provisional', 'acquired_changed'];   // v8.38: 仮登録も
+/* v8.42: 進行分が効くのは、1枚目系で「上部の絞り込みを何も選んでいない」ときだけ。
+ *   伝令ちゃん・ランクタイプのボタンを押すと 1枚目変更 は 'all' に戻る(v8.18 の重ねがけしない決まり)が、
+ *   そのとき進行分まで残っていると、ボタンの件数(全商品で数える)と出てくる行がずれる
+ *   (例: ランキング獲得済-登録可能 (16) を押すと 0 行)。だから、そのあいだは進行分を外す。 */
+function _progressActive() {
+  return _isRankMode() && currentRankingFilter === 'all'
+    && currentDenreiFilter === null && currentRankingKindFilter === 'all';
+}
 function _rfTypeOf(p) {
   // 未設定・知らない値は「伝令ちゃん追加前」に寄せる(件数の数え方と同じ)
   const t = (p && p.rankingType) || 'pending';
@@ -4398,8 +4406,9 @@ function renderProducts() {
     if (currentRankingFilter !== 'all') {
       const t = p.rankingType || 'pending';   // v7.87: 未設定は「獲得前」
       if (t !== currentRankingFilter) return false;
-    } else if (_isRankMode()) {
+    } else if (_progressActive()) {
       // v8.36: 1枚目系の「進行分」= 追加前 / 追加済 / 獲得済-変更分 だけ
+      // v8.42: 伝令ちゃん・ランクタイプで絞っているあいだは効かせない(_progressActive)
       if (RF_PROGRESS_TYPES.indexOf(_rfTypeOf(p)) < 0) return false;
     }
     // v7.87: ランキングタイプフィルタ(rankingKind)。未設定は「不要」に寄せて判定
@@ -8835,6 +8844,9 @@ function _updateRankingFilterCounts() {
   // v8.36: 進行分の件数
   const prog = RF_PROGRESS_TYPES.reduce((n, key) => n + (c[key] || 0), 0);
   const pel = document.getElementById('rfCount-progress'); if (pel) pel.textContent = '(' + prog + ')';
+  // v8.42: 1枚目系では、伝令ちゃん・ランクタイプで絞っているあいだ「進行分」を選択表示にしない
+  const allBtn = document.querySelector('#rankingFilterGroup .ranking-filter-btn[data-filter="all"]');
+  if (allBtn) allBtn.classList.toggle('active', currentRankingFilter === 'all' && (!_isRankMode() || _progressActive()));
   for (const key of Object.keys(k)) { const el = document.getElementById('rkCount-' + key); if (el) el.textContent = '(' + k[key] + ')'; }
 }
 
@@ -12995,6 +13007,7 @@ function onRankingTypeChange(sel) {
   const cell = sel.closest('td');
   _flashCell(cell);
   scheduleGitHubSave();
+  _updateRankingFilterCounts();   // v8.42: 上の件数をその場で更新(行は並べ直さない)
 }
 
 // v6.57: ランキングタイプ(rankingKind)の変更ハンドラ
@@ -13014,6 +13027,7 @@ function onRankingKindChange(sel) {
   if (_kCls) sel.classList.add(_kCls);
   _flashCell(sel.closest('td'));
   scheduleGitHubSave();
+  _updateRankingFilterCounts();   // v8.42: 上の件数をその場で更新(行は並べ直さない)
 }
 
 
@@ -13426,7 +13440,7 @@ async function init() {
     _shopUrlWarn = '';
     setTimeout(function () { _showToast(_w, 'error'); }, 300);
   }
-  console.log('[reviewcheck] v8.40 initialized / shop=' + _getCurrentShopId());
+  console.log('[reviewcheck] v8.42 initialized / shop=' + _getCurrentShopId());
 }
 
 // v7.87: rankingDateTime(ランキング欄の「日時」)を廃止。
