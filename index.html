@@ -1030,6 +1030,12 @@ body.mode-titleish .product-table .col-curtitle { display: table-cell; }
 body.mode-title2 .product-table .col-review-t2 { display: table-cell; }
 /* v8.43: タイトル末尾用は画像3を出さない */
 body.mode-title2 .product-table .col-image3 { display: none; }
+/* v8.44: タイトル末尾用の並びは 商品名 → 評価・件数 → 現在のタイトル → タイトル末尾変更。
+   現在のタイトルも専用の列(col-curtitle-t2)を タイトル末尾変更(col-ranking) の手前に置き、もとの列は隠す。
+   中身は、その画面で使う方の列にだけ描く(_renderTableRow) */
+.product-table .col-curtitle-t2 { display: none; width: var(--col-currentTitle-w, 320px); text-align: var(--col-currentTitle-align, left); vertical-align: top; }
+body.mode-title2 .product-table .col-curtitle-t2 { display: table-cell; }
+body.mode-title2 .product-table .col-curtitle { display: none; }
 body.mode-titleish .col-yearmonth,
 body.mode-titleish .col-sales,
 body.mode-titleish .col-review,
@@ -1582,7 +1588,7 @@ body.resize-mode .col-align-btns { display: flex; }
       </div>
     </div>
     <!-- v8.13: バージョンはショップ切替のすぐ右に置く(右側が混むため) -->
-    <span class="build-date">v8.43</span>
+    <span class="build-date">v8.44</span>
   </div>
 
   <div class="header-right">
@@ -1788,6 +1794,17 @@ body.resize-mode .col-align-btns { display: flex; }
               <th class="col-kanri sortable" onclick="setSortKey('code')" id="sortHeader-code">商品管理番号 <span class="sort-indicator" id="sortInd-code"></span></th>
               <th class="col-bangou sortable" onclick="setSortKey('itemNumber')" id="sortHeader-itemNumber">商品番号 <span class="sort-indicator" id="sortInd-itemNumber"></span></th>
               <th class="col-name sortable" onclick="setSortKey('name')" id="sortHeader-name">商品名 <span class="sort-indicator" id="sortInd-name"></span></th>
+              <!-- v8.43: タイトル末尾用だけで出す 評価・件数(現在のタイトルの左。v8.44 で タイトル末尾変更 の手前へ)。並べ替えは col-review と同じキー -->
+              <th class="col-review-t2" id="sortHeader-reviewT2">
+                <div class="review-sort-head">
+                  <span class="review-sort-buttons">
+                    <span class="review-sort-btn" onclick="setSortKey('reviewAvg')" id="sortBtn-reviewAvgT2" title="評価で並べ替え">評価<span class="sort-indicator" id="sortInd-reviewAvgT2"></span></span>
+                    <span class="review-sort-btn" onclick="setSortKey('review')" id="sortBtn-reviewT2" title="件数で並べ替え">件数<span class="sort-indicator" id="sortInd-reviewT2"></span></span>
+                  </span>
+                </div>
+              </th>
+              <!-- v8.44: タイトル末尾用だけで出す 現在のタイトル(タイトル末尾変更の左)。並べ替えは currentTitle と同じ -->
+              <th class="col-curtitle-t2 sortable" onclick="setSortKey('currentTitle')" id="sortHeader-currentTitleT2" title="楽天側の現在のタイトル。クリックで並べ替え">現在のタイトル <span class="sort-indicator" id="sortInd-currentTitleT2"></span></th>
               <th class="col-ranking sortable" onclick="onRankingHeadClick()" id="sortHeader-ranking" title="クリックで並べ替え"><span class="hdr-ranking">ランキング（1枚目変更） <span class="sort-indicator" id="sortInd-ranking"></span></span><span class="hdr-tail">タイトル末尾変更
                 <span class="ttail-sort-buttons">
                   <span class="review-sort-btn" onclick="event.stopPropagation();setSortKey('tailA')" id="sortBtn-tailA" title="RPR系で並べ替え">RPR<span class="sort-indicator" id="sortInd-tailA"></span></span>
@@ -1797,15 +1814,6 @@ body.resize-mode .col-align-btns { display: flex; }
                 </span></span></th>
               <!-- v8.07: ランキング伝令ちゃん側の状態(1枚目用モードでのみ表示) -->
               <th class="col-denrei sortable" onclick="setSortKey('denrei')" id="sortHeader-denrei" title="ランキング伝令ちゃん側のステータス。クリックで並べ替え">伝令ちゃん <span class="sort-indicator" id="sortInd-denrei"></span></th>
-              <!-- v8.43: タイトル末尾用だけで出す 評価・件数(現在のタイトルの左)。並べ替えは col-review と同じキー -->
-              <th class="col-review-t2" id="sortHeader-reviewT2">
-                <div class="review-sort-head">
-                  <span class="review-sort-buttons">
-                    <span class="review-sort-btn" onclick="setSortKey('reviewAvg')" id="sortBtn-reviewAvgT2" title="評価で並べ替え">評価<span class="sort-indicator" id="sortInd-reviewAvgT2"></span></span>
-                    <span class="review-sort-btn" onclick="setSortKey('review')" id="sortBtn-reviewT2" title="件数で並べ替え">件数<span class="sort-indicator" id="sortInd-reviewT2"></span></span>
-                  </span>
-                </div>
-              </th>
               <!-- v7.87: 楽天側の現在のタイトル(タイトル修正用モードでのみ表示) -->
               <th class="col-curtitle sortable" onclick="setSortKey('currentTitle')" id="sortHeader-currentTitle" title="楽天側の現在のタイトル。クリックで並べ替え(未取得は常に末尾)">現在のタイトル <span class="sort-indicator" id="sortInd-currentTitle"></span></th>
               <th class="col-yearmonth sortable" onclick="setSortKey('yearMonth')" id="sortHeader-yearMonth">年月日 <span class="sort-indicator" id="sortInd-yearMonth"></span></th>
@@ -4687,6 +4695,9 @@ function _updateSortIndicators() {
   });
   // レビュー列の2ボタン(件数 / 評価)
   // v8.43: タイトル末尾用の 評価・件数(col-review-t2)のボタンも、同じキーで印を出す
+  // v8.44: タイトル末尾用の 現在のタイトル(col-curtitle-t2)の見出し
+  { const th = document.getElementById('sortHeader-currentTitleT2'), ind = document.getElementById('sortInd-currentTitleT2');
+    if (th && ind) { const on = currentSortKey === 'currentTitle'; th.classList.toggle('sort-active', on); ind.textContent = on ? (currentSortDir === 'asc' ? '▲' : '▼') : '⇅'; } }
   [['reviewT2', 'review'], ['reviewAvgT2', 'reviewAvg']].forEach(([id, k]) => {
     const btn = document.getElementById('sortBtn-' + id);
     const ind = document.getElementById('sortInd-' + id);
@@ -5760,10 +5771,11 @@ function _renderTableRow(code) {
     <td class="col-kanri">${_escape(code)}</td>
     <td class="col-bangou">${cellItemNumber}</td>
     <td class="col-name">${cellName}</td>
+    <td class="col-review-t2">${reviewInner}</td>
+    <td class="col-curtitle-t2">${tableMode === 'title2' ? _renderCurrentTitleCell(code, p) : ''}</td>
     <td class="col-ranking" title="${_escape(tableMode === 'title2' ? (p.apiTitle || '') : (p.ranking || ''))}">${cellRanking}</td>
     <td class="col-denrei">${_renderDenreiStatusCell(code)}</td>
-    <td class="col-review-t2">${reviewInner}</td>
-    <td class="col-curtitle">${_renderCurrentTitleCell(code, p)}</td>
+    <td class="col-curtitle">${tableMode === 'title2' ? '' : _renderCurrentTitleCell(code, p)}</td>
     <td class="col-yearmonth">${cellYearMonth}</td>
     ${selImgCell}
     ${_renderSalesCell(code)}
@@ -12492,6 +12504,8 @@ const TH_CLASS_TO_COLID = {
   'col-ranking': 'ranking',
   'col-denrei': 'denrei',
   'col-curtitle': 'currentTitle',
+  'col-curtitle-t2': 'currentTitle',   // v8.44
+  'col-review-t2': 'review',           // v8.44
   'col-yearmonth': 'yearMonth',
   'col-sales': 'sales',
   'col-review': 'review',
@@ -13469,7 +13483,7 @@ async function init() {
     _shopUrlWarn = '';
     setTimeout(function () { _showToast(_w, 'error'); }, 300);
   }
-  console.log('[reviewcheck] v8.43 initialized / shop=' + _getCurrentShopId());
+  console.log('[reviewcheck] v8.44 initialized / shop=' + _getCurrentShopId());
 }
 
 // v7.87: rankingDateTime(ランキング欄の「日時」)を廃止。
