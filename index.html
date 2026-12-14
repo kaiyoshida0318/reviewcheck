@@ -171,7 +171,7 @@ body.mode-title2 .tail-order-row > .toolbar-label,
 body.mode-title2 .tail-review-row > .toolbar-label,
 body.mode-title2 .tail-work-row > .toolbar-label,
 body.mode-title2 .tail-copy-row > .toolbar-label,
-body.mode-title2 .title-filter-row > .toolbar-label { min-width: 150px; }
+body.mode-title2 .title-filter-row > .toolbar-label { min-width: 170px; }   /* v8.58: 「手動選択」が付いたぶん 150→170 */
 .tag-filter-row { gap: 6px; flex-wrap: wrap; row-gap: 6px; flex-basis: 100%; }
 /* v7.87: 3行のボタンは同じ作り。配色は --c(文字/選択時の背景) と --cb(枠) で受け取る。
    クラスの付け外しだけで選択の見た目が変わるので、描き直しの有無で差が出ない。 */
@@ -995,6 +995,7 @@ body.mode-title2 .tail-copy-row { display: flex; flex-basis: 100%; align-items: 
 body.mode-title2 #rankingFilterGroup,
 body.mode-title2 #rankingKindFilterGroup { display: none !important; }
 /* v8.49: 型番・並び順は現在のタイトルから自動で取っている、という印 */
+.manual-pill { color: #e65100 !important; background: #fff3e0 !important; border-color: rgba(230,81,0,0.35) !important; }   /* v8.58: 自動抽出 と対になる「手動選択」 */
 .auto-pill { display: inline-block; margin-right: 3px; padding: 0 4px; letter-spacing: -0.02em; font-size: 9px; font-weight: 700; line-height: 15px; color: #6a1b9a; background: #f3e5f5; border: 1px solid rgba(106,27,154,0.3); border-radius: 8px; vertical-align: 1px; white-space: nowrap; }
 .tsf-btn.to-ok { color: #2e7d32; border-color: rgba(46,125,50,0.4); }
 .tsf-btn.to-ok.active { background: #2e7d32; border-color: #2e7d32; color: #fff; }
@@ -1659,7 +1660,7 @@ body.resize-mode .col-align-btns { display: flex; }
       </div>
     </div>
     <!-- v8.13: バージョンはショップ切替のすぐ右に置く(右側が混むため) -->
-    <span class="build-date">v8.57</span>
+    <span class="build-date">v8.58</span>
   </div>
 
   <div class="header-right">
@@ -5371,7 +5372,7 @@ function _renderTailReviewRow(counts, rprTotal) {
   const box = document.getElementById('tailReviewRow');
   if (!box) return;
   const cur = currentTailReviewFilter;
-  let html = `<span class="toolbar-label">📄 レビュー依頼紙同梱:</span>`;
+  let html = `<span class="toolbar-label"><span class="auto-pill manual-pill" title="各行のドロップダウンで、自分で選んで付けます">手動選択</span>📄 レビュー依頼紙同梱:</span>`;   // v8.58
   html += `<button type="button" class="tsf-btn tr-all${cur === 'all' ? ' active' : ''}" onclick="setTailReviewFilter('all')" title="型番が RPR の商品だけ表示(もう一度押すと解除)">RPR全体 <span class="tsf-count">(${rprTotal})</span></button>`;
   for (const o of TTAIL_REVIEW_OPTS) {
     html += `<button type="button" class="tsf-btn ${o.cls}${cur === o.key ? ' active' : ''}" onclick="setTailReviewFilter('${_escape(o.key)}')" title="型番が RPR の商品のうち、${_escape(o.label)}のものだけ表示(もう一度押すと解除)">`
@@ -13705,7 +13706,7 @@ async function init() {
     _shopUrlWarn = '';
     setTimeout(function () { _showToast(_w, 'error'); }, 300);
   }
-  console.log('[reviewcheck] v8.57 initialized / shop=' + _getCurrentShopId());
+  console.log('[reviewcheck] v8.58 initialized / shop=' + _getCurrentShopId());
 }
 
 // v7.87: rankingDateTime(ランキング欄の「日時」)を廃止。
