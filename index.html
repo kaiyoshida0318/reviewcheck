@@ -969,6 +969,8 @@ body.bulk-edit-mode .col-name a { pointer-events: none; color: var(--text); text
 /* v7.87: タイトル修正用の2行は、状態・ランキングタイプと同じく左端から1行ずつ使う */
 .title-filter-row { display: none; gap: 6px; flex-wrap: wrap; row-gap: 6px; }
 body.mode-titleish .title-filter-row { display: flex; flex-basis: 100%; align-items: center; }
+/* v8.55: タイトル末尾用では 🔎 タイトル の絞り込みを出さない(先頭用には残す) */
+body.mode-title2 .title-filter-row { display: none !important; }
 .tfq-chip { display: inline-flex; align-items: center; gap: 4px; padding: 3px 4px 3px 10px; font-family: inherit; font-size: 11px; font-weight: 600; color: var(--text2); background: var(--surface); border: 1px solid var(--border2); border-radius: 12px; cursor: pointer; white-space: nowrap; transition: all 0.12s; }
 .tfq-chip:hover { background: var(--surface2); }
 .tfq-chip.active { background: #0d47a1; border-color: #0d47a1; color: #fff; }
@@ -1649,7 +1651,7 @@ body.resize-mode .col-align-btns { display: flex; }
       </div>
     </div>
     <!-- v8.13: バージョンはショップ切替のすぐ右に置く(右側が混むため) -->
-    <span class="build-date">v8.54</span>
+    <span class="build-date">v8.55</span>
   </div>
 
   <div class="header-right">
@@ -1789,7 +1791,6 @@ body.resize-mode .col-align-btns { display: flex; }
         <!-- v8.53: レビュー依頼紙同梱(未設定 / 卒業予定 / ずっと戦う)。手で付ける印 -->
         <div class="toolbar-group tail-review-row" id="tailReviewRow"></div>
         <!-- v8.06: コピー履歴(コピー済 / 未コピー)の絞り込みと、まとめて消すボタン -->
-        <div class="toolbar-group tail-copy-row" id="tailCopyRow"></div>
         <div class="toolbar-group title-filter-row" id="titleFilterRow"></div>
         <!-- v7.87: 選択商品の一括変更パネル。状態/ランキングタイプを好きな組み合わせでまとめて変更する -->
         <div class="toolbar-group export-blocks" id="rankingExportGroup" style="display:none">
@@ -4454,7 +4455,9 @@ function renderProducts() {
       } else if (currentTitleStatusFilter && (_titleStatusKey(p.titleStatus) || 'todo') !== currentTitleStatusFilter) return false;
       const _t = String(p.apiTitle || '').toLowerCase();
       // v7.87: 「右以外」はチップの語がどれも入っていないものだけ
-      if (titleExceptOn) {
+      // v8.55: タイトル末尾用ではこの行を出さないので、絞り込みも効かせない
+      if (tableMode === 'title2') { /* なし */ }
+      else if (titleExceptOn) {
         if (titleChips.some(q => _t.includes(String(q).toLowerCase()))) return false;
       } else if (currentTitleQuery && !_t.includes(currentTitleQuery.toLowerCase())) return false;
     }
@@ -9011,7 +9014,9 @@ function _passesBaseFiltersForCount(code, p, search) {
     } else if (currentTitleStatusFilter && (_titleStatusKey(p.titleStatus) || 'todo') !== currentTitleStatusFilter) return false;
     const _t = String(p.apiTitle || '').toLowerCase();
     // v7.87: 「右以外」はチップの語がどれも入っていないものだけ
-    if (titleExceptOn) {
+    // v8.55: タイトル末尾用ではこの行を出さないので、絞り込みも効かせない
+    if (tableMode === 'title2') { /* なし */ }
+    else if (titleExceptOn) {
       if (titleChips.some(q => _t.includes(String(q).toLowerCase()))) return false;
     } else if (currentTitleQuery && !_t.includes(currentTitleQuery.toLowerCase())) return false;
   }
@@ -13667,7 +13672,7 @@ async function init() {
     _shopUrlWarn = '';
     setTimeout(function () { _showToast(_w, 'error'); }, 300);
   }
-  console.log('[reviewcheck] v8.54 initialized / shop=' + _getCurrentShopId());
+  console.log('[reviewcheck] v8.55 initialized / shop=' + _getCurrentShopId());
 }
 
 // v7.87: rankingDateTime(ランキング欄の「日時」)を廃止。
