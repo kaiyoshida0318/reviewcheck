@@ -805,6 +805,8 @@ body.bulk-edit-mode .col-name .product-detail-btn { pointer-events: auto; }
 .product-search-btn:hover { background: #bf0000; color: #fff; border-color: #bf0000; }
 .name-btn-rows .product-search-btn { display: flex; width: 100%; min-width: 0; margin-top: 0; box-sizing: border-box; justify-content: center; padding: 4px 6px; overflow: hidden; text-overflow: ellipsis; }
 body.bulk-edit-mode .col-name .product-search-btn, body.bulk-edit-mode .col-bangou .product-detail-btn { pointer-events: auto; }
+body.bulk-edit-mode .col-bangou .product-link-btn { pointer-events: auto; color: var(--text2); }   /* v8.63 */
+body.bulk-edit-mode .col-bangou .product-link-btn:hover { color: #fff !important; }
 .col-bangou .name-btn-rows { margin-top: 6px; }
 /* v7.87: 商品詳細モーダルに追加した「紐づく情報すべて」ブロック */
 .edit-sub-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0 12px; }
@@ -1671,7 +1673,7 @@ body.resize-mode .col-align-btns { display: flex; }
       </div>
     </div>
     <!-- v8.13: バージョンはショップ切替のすぐ右に置く(右側が混むため) -->
-    <span class="build-date">v8.62</span>
+    <span class="build-date">v8.63</span>
   </div>
 
   <div class="header-right">
@@ -1726,7 +1728,7 @@ body.resize-mode .col-align-btns { display: flex; }
             <span>🔍 検索</span>
           </div>
           <div class="sidebar-search-body">
-            <input type="search" class="search-input" id="searchInput" placeholder="商品名・管理番号・商品番号" oninput="renderProducts()">
+            <input type="search" class="search-input" id="searchInput" placeholder="検索キーワード・管理番号・商品番号" oninput="renderProducts()">
           </div>
         </div>
         <!-- レビュー評価フィルタ -->
@@ -1876,7 +1878,7 @@ body.resize-mode .col-align-btns { display: flex; }
               <th class="col-updated sortable" onclick="setSortKey('updatedAt')" id="sortHeader-updatedAt" title="この行を最後に編集した日時。クリックで並べ替え">更新日時 <span class="sort-indicator" id="sortInd-updatedAt"></span></th>
               <th class="col-kanri sortable" onclick="setSortKey('code')" id="sortHeader-code">商品管理番号 <span class="sort-indicator" id="sortInd-code"></span></th>
               <th class="col-bangou sortable" onclick="setSortKey('itemNumber')" id="sortHeader-itemNumber">商品番号 <span class="sort-indicator" id="sortInd-itemNumber"></span></th>
-              <th class="col-name sortable" onclick="setSortKey('name')" id="sortHeader-name">商品名 <span class="sort-indicator" id="sortInd-name"></span></th>
+              <th class="col-name sortable" onclick="setSortKey('name')" id="sortHeader-name">検索キーワード <span class="sort-indicator" id="sortInd-name"></span></th>
               <!-- v8.43: タイトル末尾用だけで出す 評価・件数(現在のタイトルの左。v8.44 で タイトル末尾変更 の手前へ)。並べ替えは col-review と同じキー -->
               <th class="col-review-t2" id="sortHeader-reviewT2">
                 <div class="review-sort-head">
@@ -2701,8 +2703,8 @@ body.resize-mode .col-align-btns { display: flex; }
             </div>
 
             <div class="modal-field" style="margin-bottom:0">
-              <label class="modal-label">商品名</label>
-              <textarea class="modal-input" id="productEditName" rows="2" style="resize:vertical;font-family:inherit;line-height:1.5" placeholder="商品名を入力"></textarea>
+              <label class="modal-label">検索キーワード</label>
+              <textarea class="modal-input" id="productEditName" rows="2" style="resize:vertical;font-family:inherit;line-height:1.5" placeholder="楽天で検索するキーワードを入力"></textarea>
             </div>
           </div>
         </div>
@@ -5862,12 +5864,11 @@ function _renderTableRow(code) {
     const vKind = p.rankingKind || 'not_needed';   // v7.87: ランキングタイプ。未設定は「不要」
     const kindCls = _rdSelCls('kind', vKind, 'not_needed');   // v7.87: 定義データから
     cellItemNumber = `<div class="bangou-main"><input type="text" class="bulk-edit-input" data-code="${_escape(code)}" data-field="itemNumber" value="${_escape(vItemNumber)}" onchange="onBulkEditChange(this)" placeholder="—"></div>
-      <div class="name-btn-rows"><button type="button" class="product-detail-btn" onclick="openProductEditModal('${_escape(code)}')" title="この商品の全情報を詳細モーダルで開く(削除もここから)">✎ 詳細</button></div>`;   // v8.62: 商品番号の下に 詳細
+      <div class="name-btn-rows"><a class="product-link-btn" href="${_escape(itemUrl)}" target="_blank" rel="noopener" title="楽天の商品ページを新規タブで開く">🛒 商品ページを開く</a><button type="button" class="product-detail-btn" onclick="openProductEditModal('${_escape(code)}')" title="この商品の全情報を詳細モーダルで開く(削除もここから)">✎ 詳細</button></div>`;   // v8.62 / v8.63: 商品番号の下に 商品ページを開く・詳細
     // v6.26: 一括編集モードでも商品名下に「商品ページを開く」ボタン
     cellName       = `<input type="text" class="bulk-edit-input" data-code="${_escape(code)}" data-field="name" value="${_escape(vName)}" onchange="onBulkEditChange(this)" placeholder="—">
       <div class="name-btn-rows">
-        <button type="button" class="product-search-btn" onclick="openRakutenSearch(this, '${_escape(code)}')" title="上の商品名(キーワード)で楽天を検索したページを新しいタブで開く">🔍 上記キーワードで検索</button>
-        <a class="product-link-btn" href="${_escape(itemUrl)}" target="_blank" rel="noopener" title="楽天の商品ページを新規タブで開く">🛒 商品ページを開く</a>
+        <button type="button" class="product-search-btn" onclick="openRakutenSearch(this, '${_escape(code)}')" title="上の検索キーワードで楽天を検索したページを新しいタブで開く">🔍 上記キーワードで検索</button>
       </div>`;
     // v7.87: ランキングセルは 状態 + ランキングタイプ + ranking詳細 の3段(対応内容は廃止)
     cellRanking    = `<div class="bulk-ranking-cell">
@@ -5887,12 +5888,11 @@ function _renderTableRow(code) {
     cellYearMonth  = `<input type="text" class="bulk-edit-input bulk-edit-yearmonth" data-code="${_escape(code)}" data-field="yearMonth" value="${_escape(vYearMonth)}" onchange="onBulkEditChange(this)" placeholder="YYYY-MM-DD" title="年月日(2025-08-07 や 2025/8/7 など)、または年月まで(2025-08)">`;
   } else {
     cellItemNumber = `<div class="bangou-main">${itemNumberCell}</div>
-      <div class="name-btn-rows"><button type="button" class="product-detail-btn" onclick="openProductEditModal('${_escape(code)}')" title="この商品の全情報を詳細モーダルで開く(削除もここから)">✎ 詳細</button></div>`;   // v8.62: 商品番号の下に 詳細
+      <div class="name-btn-rows"><a class="product-link-btn" href="${_escape(itemUrl)}" target="_blank" rel="noopener" title="楽天の商品ページを新規タブで開く">🛒 商品ページを開く</a><button type="button" class="product-detail-btn" onclick="openProductEditModal('${_escape(code)}')" title="この商品の全情報を詳細モーダルで開く(削除もここから)">✎ 詳細</button></div>`;   // v8.62 / v8.63: 商品番号の下に 商品ページを開く・詳細
     // v6.26: 商品名リンク + 下に「商品ページを開く」ボタン
-    cellName       = `<a href="${_escape(itemUrl)}" target="_blank" rel="noopener">${_escape(p.name || '(商品名未取得)')}</a>
+    cellName       = `<a href="${_escape(itemUrl)}" target="_blank" rel="noopener">${_escape(p.name || '(検索キーワード未設定)')}</a>
       <div class="name-btn-rows">
-        <button type="button" class="product-search-btn" onclick="openRakutenSearch(this, '${_escape(code)}')" title="上の商品名(キーワード)で楽天を検索したページを新しいタブで開く">🔍 上記キーワードで検索</button>
-        <a class="product-link-btn" href="${_escape(itemUrl)}" target="_blank" rel="noopener" title="楽天の商品ページを新規タブで開く">🛒 商品ページを開く</a>
+        <button type="button" class="product-search-btn" onclick="openRakutenSearch(this, '${_escape(code)}')" title="上の検索キーワードで楽天を検索したページを新しいタブで開く">🔍 上記キーワードで検索</button>
       </div>`;
     // v7.87: バッジは項目定義(rankingDefs)から生成
     const typeBadge = _rdBadge('type', p.rankingType, 'pending', 'ranking-type-badge');
@@ -8885,7 +8885,7 @@ function openRakutenSearch(btn, code) {
   const input = cell ? cell.querySelector('.bulk-edit-input[data-field="name"]') : null;
   const kw = input ? input.value : ((productCache[code] && productCache[code].name) || '');
   const url = _rakutenSearchUrl(kw);
-  if (!url) { _showToast('検索するキーワード(商品名)が空です', 'error'); return; }
+  if (!url) { _showToast('検索キーワードが空です', 'error'); return; }
   window.open(url, '_blank', 'noopener');
 }
 
@@ -12742,7 +12742,7 @@ const COLUMN_DEFS = [
   { id: 'updatedAt',   label: '更新日時',     defaultW:  92, min: 70,  align: 'center' },
   { id: 'code',        label: '商品管理番号', defaultW: 110, min: 60,  align: 'left' },
   { id: 'itemNumber',  label: '商品番号',     defaultW: 130, min: 60,  align: 'left' },
-  { id: 'name',        label: '商品名',       defaultW: 200, min: 80,  align: 'left' },
+  { id: 'name',        label: '検索キーワード', defaultW: 200, min: 80,  align: 'left' },
   { id: 'ranking',     label: 'ランキング（1枚目変更）', defaultW: 200, min: 80,  align: 'left' },
   { id: 'denrei',      label: '伝令ちゃん',   defaultW: 150, min: 80,  align: 'center' },
   { id: 'currentTitle', label: '現在のタイトル', defaultW: 320, min: 120, align: 'left' },
