@@ -1003,6 +1003,11 @@ body.mode-title2 #rankingKindFilterGroup { display: none !important; }
 .tsf-btn.tw-wip { color: #e65100; border-color: rgba(230,81,0,0.4); }
 /* v8.53: レビュー依頼紙同梱 */
 .tsf-btn.tr-grad { color: #00796b; border-color: rgba(0,121,107,0.45); }
+/* v8.56: RPR全体 と 右端の説明 */
+.tsf-btn.tr-all { color: #0d47a1; border-color: rgba(13,71,161,0.4); font-weight: 700; }
+.tsf-btn.tr-all.active { background: #0d47a1; border-color: #0d47a1; color: #fff; }
+.tr-note { margin-left: 8px; font-size: 10.5px; color: var(--text3); }
+.tr-note strong { color: #0d47a1; }
 .tsf-btn.tr-grad.active { background: #00796b; border-color: #00796b; color: #fff; }
 .tsf-btn.tr-fight { color: #6a1b9a; border-color: rgba(106,27,154,0.45); }
 .tsf-btn.tr-fight.active { background: #6a1b9a; border-color: #6a1b9a; color: #fff; }
@@ -1651,7 +1656,7 @@ body.resize-mode .col-align-btns { display: flex; }
       </div>
     </div>
     <!-- v8.13: バージョンはショップ切替のすぐ右に置く(右側が混むため) -->
-    <span class="build-date">v8.55</span>
+    <span class="build-date">v8.56</span>
   </div>
 
   <div class="header-right">
@@ -4447,7 +4452,7 @@ function renderProducts() {
       if (tableMode === 'title2') {
         if (currentTailOrderFilter !== null && _tailOrderValue(p) !== currentTailOrderFilter) return false;
         if (currentTailWorkFilter !== null && _tailWorkKey(p) !== currentTailWorkFilter) return false;
-        if (currentTailReviewFilter !== null && _tailReviewKey(p) !== currentTailReviewFilter) return false;   // v8.53
+        if (!_passesTailReviewFilter(p)) return false;   // v8.53 / v8.56: RPR の商品の中だけ
         if (!_passesTailCodeFilter(p)) return false;   // v8.00: 型番での絞り込み
         // v8.06: コピー履歴での絞り込み
         if (currentTailCopyFilter === 'done' && !_tailCopiedAt(p)) return false;
@@ -5167,12 +5172,19 @@ function setTailWorkFilter(k) {
 }
 function _tailWorkKey(p) { return (p && typeof p.tailWork === 'string' && p.tailWork) ? p.tailWork : ''; }
 // v8.53: レビュー依頼紙同梱
-let currentTailReviewFilter = null;  // null | '' (未設定) | 'grad' | 'fight'
+let currentTailReviewFilter = null;  // null | 'all' (RPR全体, v8.56) | '' (未設定) | 'grad' | 'fight'
 function setTailReviewFilter(k) {
   const next = (currentTailReviewFilter === k) ? null : k;
   _clearOtherFilters('treview');
   currentTailReviewFilter = next;
   renderProducts();
+}
+/* v8.56: レビュー依頼紙同梱は 型番が RPR の商品だけが対象(上部の「🏷 型番:」の RPR と同じ数え方) */
+function _isRprProduct(p) { return _tailCodeHit(p, 'a', 'RPR'); }
+function _passesTailReviewFilter(p) {
+  if (currentTailReviewFilter === null) return true;
+  if (!_isRprProduct(p)) return false;
+  return currentTailReviewFilter === 'all' || _tailReviewKey(p) === currentTailReviewFilter;
 }
 function _tailReviewKey(p) {
   const v = (p && typeof p.tailReview === 'string') ? p.tailReview : '';
@@ -5332,6 +5344,7 @@ function _renderTailFilterRows(codes) {
     return;
   }
   const oc = {}, wc = {}, rc = {};
+  let rprTotal = 0;   // v8.56
   TTAIL_ORDER_OPTS.forEach(o => { oc[o.key] = 0; });
   TTAIL_WORK_OPTS.forEach(o => { wc[o.key] = 0; });
   TTAIL_REVIEW_OPTS.forEach(o => { rc[o.key] = 0; });
@@ -5341,12 +5354,28 @@ function _renderTailFilterRows(codes) {
     if (!p || p.status === 'ignore') continue;
     oc[_tailOrderValue(p)] = (oc[_tailOrderValue(p)] || 0) + 1;
     wc[_tailWorkKey(p)] = (wc[_tailWorkKey(p)] || 0) + 1;
-    rc[_tailReviewKey(p)] = (rc[_tailReviewKey(p)] || 0) + 1;   // v8.53
+    if (_isRprProduct(p)) { rc[_tailReviewKey(p)] = (rc[_tailReviewKey(p)] || 0) + 1; rprTotal++; }   // v8.53 / v8.56: RPR の商品だけ
     total++;
   }
   _renderTailFilterRow('tailOrderRow', '<span class="auto-pill" title="現在のタイトルから自動で判定しています">自動抽出</span>🔢 並び順:', TTAIL_ORDER_OPTS, oc, total, currentTailOrderFilter, 'setTailOrderFilter');
-  _renderTailFilterRow('tailReviewRow', '📄 レビュー依頼紙同梱:', TTAIL_REVIEW_OPTS, rc, total, currentTailReviewFilter, 'setTailReviewFilter');   // v8.53
+  _renderTailReviewRow(rc, rprTotal);   // v8.53 / v8.56: RPR の商品だけで数える専用の行
   // v8.54: 🛠 対応 の行はなくした
+}
+/* v8.56: 📄 レビュー依頼紙同梱 の行。型番が RPR の商品だけが対象なので、
+ *   先頭は「全体」ではなく「RPR全体」(押すと RPR の商品だけに絞る)。何も押していなければ表は全商品。
+ *   未設定 + 卒業予定 + ずっと戦う = RPR全体 になる。右端に説明を出す。 */
+function _renderTailReviewRow(counts, rprTotal) {
+  const box = document.getElementById('tailReviewRow');
+  if (!box) return;
+  const cur = currentTailReviewFilter;
+  let html = `<span class="toolbar-label">📄 レビュー依頼紙同梱:</span>`;
+  html += `<button type="button" class="tsf-btn tr-all${cur === 'all' ? ' active' : ''}" onclick="setTailReviewFilter('all')" title="型番が RPR の商品だけ表示(もう一度押すと解除)">RPR全体 <span class="tsf-count">(${rprTotal})</span></button>`;
+  for (const o of TTAIL_REVIEW_OPTS) {
+    html += `<button type="button" class="tsf-btn ${o.cls}${cur === o.key ? ' active' : ''}" onclick="setTailReviewFilter('${_escape(o.key)}')" title="型番が RPR の商品のうち、${_escape(o.label)}のものだけ表示(もう一度押すと解除)">`
+      + `${_escape(o.label)} <span class="tsf-count">(${counts[o.key] || 0})</span></button>`;
+  }
+  html += `<span class="tr-note">※ 型番が <strong>RPR</strong>（レビュープレゼント依頼用紙）の商品だけが対象です。件数も RPR の商品の中で数えています</span>`;
+  box.innerHTML = html;
 }
 function setTitleQuery(q) {
   // 同じ語をもう一度押したら解除
@@ -8232,14 +8261,6 @@ function _renderTitleTailCell(code, p) {
   const oLabel = (TTAIL_ORDER_OPTS.find(o => o.key === oc.key) || {}).label || '';
   const oIcon = oc.key === 'ok' ? '✓ ' : (oc.key === 'ng' ? '⚠ ' : '');
   html += `<div class="ttail-order-mark ${_tailOrderCls(oc.key)}" data-code="${_escape(code)}" title="${_escape('自動判定（現在のタイトルから）: ' + oc.why)}">${oIcon}${_escape(oLabel)}</div>`;
-  // v8.53: レビュー依頼紙同梱。v8.54 で 並び順のマークのすぐ下(見た目確認の上)へ
-  const rk = _tailReviewKey(p);
-  html += `<select class="ttail-select ttail-review ${_tailReviewCls(rk)}"`
-    + ` data-code="${_escape(code)}" onchange="onTailReviewChange(this)" title="レビュー依頼紙同梱(卒業予定 / ずっと戦う)">`;
-  for (const o of TTAIL_REVIEW_OPTS) {
-    html += `<option value="${_escape(o.key)}"${rk === o.key ? ' selected' : ''}>${_escape(o.key ? o.label : 'レビュー依頼紙: 未設定')}</option>`;
-  }
-  html += `</select>`;
   // v8.05: 左=見た目確認(モーダル) / 右=適切なタイトルをそのままコピー
   html += `<div class="ttail-btn-row">`
     + `<button type="button" class="ttail-copy ttail-preview-btn" data-code="${_escape(code)}"`
@@ -8247,6 +8268,16 @@ function _renderTitleTailCell(code, p) {
     + `<button type="button" class="ttail-copy" data-code="${_escape(code)}"`
     + ` onclick="copyTailFixedTitle(this)" title="型番を付け直したタイトルを、モーダルを開かずにそのままコピーします">適切なタイトルでコピー</button>`
     + `</div>`;
+  // v8.53: レビュー依頼紙同梱。v8.56 で 見た目確認・コピー の下へ。型番が RPR の商品だけに出す
+  if (_isRprProduct(p)) {
+    const rk = _tailReviewKey(p);
+    html += `<select class="ttail-select ttail-review ${_tailReviewCls(rk)}"`
+      + ` data-code="${_escape(code)}" onchange="onTailReviewChange(this)" title="レビュー依頼紙同梱(卒業予定 / ずっと戦う)。型番が RPR の商品だけ">`;
+    for (const o of TTAIL_REVIEW_OPTS) {
+      html += `<option value="${_escape(o.key)}"${rk === o.key ? ' selected' : ''}>${_escape(o.key ? o.label : 'レビュー依頼紙: 未設定')}</option>`;
+    }
+    html += `</select>`;
+  }
   // v8.06: コピー履歴の印(消すまで残る)
   html += `<div class="ttail-copied" data-code="${_escape(code)}">${_renderTailCopiedMarkHtml(code, p)}</div>`;
   // v8.54: 対応(tailWork)はなくした(データは残す)。レビュー依頼紙は 並び順のマークの下へ移した
@@ -9007,7 +9038,7 @@ function _passesBaseFiltersForCount(code, p, search) {
     if (tableMode === 'title2') {
       if (currentTailOrderFilter !== null && _tailOrderValue(p) !== currentTailOrderFilter) return false;
       if (currentTailWorkFilter !== null && _tailWorkKey(p) !== currentTailWorkFilter) return false;
-      if (currentTailReviewFilter !== null && _tailReviewKey(p) !== currentTailReviewFilter) return false;   // v8.53
+      if (!_passesTailReviewFilter(p)) return false;   // v8.53 / v8.56: RPR の商品の中だけ
       if (!_passesTailCodeFilter(p)) return false;   // v8.00: 型番での絞り込み
       if (currentTailCopyFilter === 'done' && !_tailCopiedAt(p)) return false;
       if (currentTailCopyFilter === 'todo' && _tailCopiedAt(p)) return false;
@@ -13672,7 +13703,7 @@ async function init() {
     _shopUrlWarn = '';
     setTimeout(function () { _showToast(_w, 'error'); }, 300);
   }
-  console.log('[reviewcheck] v8.55 initialized / shop=' + _getCurrentShopId());
+  console.log('[reviewcheck] v8.56 initialized / shop=' + _getCurrentShopId());
 }
 
 // v7.87: rankingDateTime(ランキング欄の「日時」)を廃止。
