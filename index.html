@@ -1024,6 +1024,12 @@ body.mode-title2 #rankingKindFilterGroup { display: none !important; }
 .product-table .col-curtitle { width: var(--col-currentTitle-w, 320px); display: none; vertical-align: top; }
 .product-table .col-curtitle { text-align: var(--col-currentTitle-align, left); }
 body.mode-titleish .product-table .col-curtitle { display: table-cell; }
+/* v8.43: タイトル末尾用だけ、現在のタイトルの左に 評価・件数 を出す(中身・幅・並べ替えは col-review と同じ)。
+   列の並びは CSS では変えられないので、col-curtitle の手前に専用の列 col-review-t2 を置いている */
+.product-table .col-review-t2 { display: none; width: var(--col-review-w, 120px); text-align: var(--col-review-align, left); vertical-align: top; }
+body.mode-title2 .product-table .col-review-t2 { display: table-cell; }
+/* v8.43: タイトル末尾用は画像3を出さない */
+body.mode-title2 .product-table .col-image3 { display: none; }
 body.mode-titleish .col-yearmonth,
 body.mode-titleish .col-sales,
 body.mode-titleish .col-review,
@@ -1211,6 +1217,8 @@ body.mode-rankish .product-table .table-img-cell img { object-fit: cover; }
 /* ── View toggle ── */
 /* v8.15: 枠つきのボタンが隣とくっつかないように、すこし間をあける */
 .view-toggle { display: flex; align-items: center; gap: 2px; background: var(--surface2); border: 1px solid var(--border); border-radius: 6px; padding: 2px; }
+/* v8.43: 1枚目用〜3枚目用(4つ) と タイトル先頭用〜基本(3つ) の間を空けて縦線で分ける */
+.view-toggle-sep { flex: 0 0 1px; align-self: stretch; margin: 4px 9px; background: var(--border2, #d6d3cc); }
 /* v8.15: 枠は透明で常に確保しておく(色が付いたときに幅が動かないようにするため) */
 .view-toggle-btn { border: 1px solid transparent; background: none; cursor: pointer; padding: 4px 10px; font-size: 11px; color: var(--text2); border-radius: 4px; font-family: inherit; display: flex; align-items: center; gap: 4px; transition: all 0.12s; }
 .view-toggle-btn:hover { color: var(--text); }
@@ -1574,7 +1582,7 @@ body.resize-mode .col-align-btns { display: flex; }
       </div>
     </div>
     <!-- v8.13: バージョンはショップ切替のすぐ右に置く(右側が混むため) -->
-    <span class="build-date">v8.42</span>
+    <span class="build-date">v8.43</span>
   </div>
 
   <div class="header-right">
@@ -1585,6 +1593,7 @@ body.resize-mode .col-align-btns { display: flex; }
       <button class="view-toggle-btn" id="modeToggleRenew" onclick="setTableMode('renew')" title="1枚目（リニュ）用モード(1枚目用と同じ列。画像は1・2だけ、拡大する場所を動かせる)">🔁 1枚目（リニュ）用</button>
       <button class="view-toggle-btn" id="modeToggleDiff" onclick="setTableMode('diff')" title="2枚目用モード(画面上件数を入力してレビュー差を確認し、2枚目を作る)">🔍 2枚目用<span class="mode-badge" id="modeBadgeDiff"></span></button>
       <button class="view-toggle-btn" id="modeToggleThird" onclick="setTableMode('third')" title="3枚目用モード(中身は2枚目用と同じ)">🥉 3枚目用<span class="mode-badge" id="modeBadgeThird"></span></button>
+      <span class="view-toggle-sep" aria-hidden="true"></span>
       <button class="view-toggle-btn" id="modeToggleTitle" onclick="setTableMode('title')" title="タイトル先頭用モード(楽天側の現在のタイトルを見ながらタイトルの先頭を直す)">✏ タイトル先頭用</button>
       <!-- v7.92: タイトル末尾用。中身は今のところタイトル先頭用と同じ -->
       <button class="view-toggle-btn" id="modeToggleTitle2" onclick="setTableMode('title2')" title="タイトル末尾用モード(今はタイトル先頭用と同じ表示)">✏ タイトル末尾用</button>
@@ -1788,6 +1797,15 @@ body.resize-mode .col-align-btns { display: flex; }
                 </span></span></th>
               <!-- v8.07: ランキング伝令ちゃん側の状態(1枚目用モードでのみ表示) -->
               <th class="col-denrei sortable" onclick="setSortKey('denrei')" id="sortHeader-denrei" title="ランキング伝令ちゃん側のステータス。クリックで並べ替え">伝令ちゃん <span class="sort-indicator" id="sortInd-denrei"></span></th>
+              <!-- v8.43: タイトル末尾用だけで出す 評価・件数(現在のタイトルの左)。並べ替えは col-review と同じキー -->
+              <th class="col-review-t2" id="sortHeader-reviewT2">
+                <div class="review-sort-head">
+                  <span class="review-sort-buttons">
+                    <span class="review-sort-btn" onclick="setSortKey('reviewAvg')" id="sortBtn-reviewAvgT2" title="評価で並べ替え">評価<span class="sort-indicator" id="sortInd-reviewAvgT2"></span></span>
+                    <span class="review-sort-btn" onclick="setSortKey('review')" id="sortBtn-reviewT2" title="件数で並べ替え">件数<span class="sort-indicator" id="sortInd-reviewT2"></span></span>
+                  </span>
+                </div>
+              </th>
               <!-- v7.87: 楽天側の現在のタイトル(タイトル修正用モードでのみ表示) -->
               <th class="col-curtitle sortable" onclick="setSortKey('currentTitle')" id="sortHeader-currentTitle" title="楽天側の現在のタイトル。クリックで並べ替え(未取得は常に末尾)">現在のタイトル <span class="sort-indicator" id="sortInd-currentTitle"></span></th>
               <th class="col-yearmonth sortable" onclick="setSortKey('yearMonth')" id="sortHeader-yearMonth">年月日 <span class="sort-indicator" id="sortInd-yearMonth"></span></th>
@@ -4668,6 +4686,15 @@ function _updateSortIndicators() {
     }
   });
   // レビュー列の2ボタン(件数 / 評価)
+  // v8.43: タイトル末尾用の 評価・件数(col-review-t2)のボタンも、同じキーで印を出す
+  [['reviewT2', 'review'], ['reviewAvgT2', 'reviewAvg']].forEach(([id, k]) => {
+    const btn = document.getElementById('sortBtn-' + id);
+    const ind = document.getElementById('sortInd-' + id);
+    if (!btn || !ind) return;
+    const on = (k === currentSortKey);
+    btn.classList.toggle('sort-active', on);
+    ind.textContent = on ? (currentSortDir === 'asc' ? '▲' : '▼') : '⇅';
+  });
   ['review', 'reviewAvg', 'tailA', 'tailB', 'tailM', 'tailC'].forEach(k => {
     const btn = document.getElementById('sortBtn-' + k);
     const ind = document.getElementById('sortInd-' + k);
@@ -5716,19 +5743,8 @@ function _renderTableRow(code) {
   const isSelected = _selectedCodes.has(code);
   const rowClasses = isSelected ? ' class="row-selected"' : '';
 
-  return `<tr id="row-${_escape(code)}"${rowClasses}>
-    <td class="col-select"><input type="checkbox" class="row-select-cb" data-code="${_escape(code)}" onchange="toggleRowSelection('${_escape(code)}', this.checked)"${isSelected ? ' checked' : ''}></td>
-    <td class="col-updated" title="${_escape(_fmtUpdatedAtFull(p.updatedAt))}">${_fmtUpdatedAt(p.updatedAt)}</td>
-    <td class="col-kanri">${_escape(code)}</td>
-    <td class="col-bangou">${cellItemNumber}</td>
-    <td class="col-name">${cellName}</td>
-    <td class="col-ranking" title="${_escape(tableMode === 'title2' ? (p.apiTitle || '') : (p.ranking || ''))}">${cellRanking}</td>
-    <td class="col-denrei">${_renderDenreiStatusCell(code)}</td>
-    <td class="col-curtitle">${_renderCurrentTitleCell(code, p)}</td>
-    <td class="col-yearmonth">${cellYearMonth}</td>
-    ${selImgCell}
-    ${_renderSalesCell(code)}
-    <td class="col-review">
+  // v8.43: 評価・件数の中身。col-review と、タイトル末尾用の col-review-t2(現在のタイトルの左)で同じものを出す
+  const reviewInner = `
       <div class="table-review">
         <div class="table-review-line1">
           ${_renderStars(p.reviewAvg)}
@@ -5737,8 +5753,21 @@ function _renderTableRow(code) {
           <span class="table-review-avg" style="color:${_reviewScoreColor(p.reviewAvg)}">${(p.reviewAvg || 0).toFixed(2)}</span>
           <span class="table-review-count-big"><strong>${p.reviewCount || 0}</strong>件</span>
         </div>
-      </div>
-    </td>
+      </div>`;
+  return `<tr id="row-${_escape(code)}"${rowClasses}>
+    <td class="col-select"><input type="checkbox" class="row-select-cb" data-code="${_escape(code)}" onchange="toggleRowSelection('${_escape(code)}', this.checked)"${isSelected ? ' checked' : ''}></td>
+    <td class="col-updated" title="${_escape(_fmtUpdatedAtFull(p.updatedAt))}">${_fmtUpdatedAt(p.updatedAt)}</td>
+    <td class="col-kanri">${_escape(code)}</td>
+    <td class="col-bangou">${cellItemNumber}</td>
+    <td class="col-name">${cellName}</td>
+    <td class="col-ranking" title="${_escape(tableMode === 'title2' ? (p.apiTitle || '') : (p.ranking || ''))}">${cellRanking}</td>
+    <td class="col-denrei">${_renderDenreiStatusCell(code)}</td>
+    <td class="col-review-t2">${reviewInner}</td>
+    <td class="col-curtitle">${_renderCurrentTitleCell(code, p)}</td>
+    <td class="col-yearmonth">${cellYearMonth}</td>
+    ${selImgCell}
+    ${_renderSalesCell(code)}
+    <td class="col-review">${reviewInner}</td>
     <td class="col-make1">
       <button type="button" class="modal-btn make1-btn" onclick="openMake1('${_escape(code)}')" title="ランキング伝令ちゃんでこの商品を開き、1枚目を製作できるか確認します(新規タブ)">🔍 製作可能か<wbr>確認</button>
     </td>
@@ -13440,7 +13469,7 @@ async function init() {
     _shopUrlWarn = '';
     setTimeout(function () { _showToast(_w, 'error'); }, 300);
   }
-  console.log('[reviewcheck] v8.42 initialized / shop=' + _getCurrentShopId());
+  console.log('[reviewcheck] v8.43 initialized / shop=' + _getCurrentShopId());
 }
 
 // v7.87: rankingDateTime(ランキング欄の「日時」)を廃止。
