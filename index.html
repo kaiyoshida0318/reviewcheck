@@ -975,6 +975,7 @@ body.mode-title2 .tail-work-row,
 body.mode-title2 .tail-code-row,
 body.mode-title2 .tail-copy-row { display: flex; flex-basis: 100%; align-items: center; gap: 6px; flex-wrap: wrap; row-gap: 6px; }
 /* v8.00: 型番の行はボタンが多いので、3つのかたまりに小さな見出しを付けて区切る */
+.tcf-none { display: inline-flex; align-items: center; padding: 0 4px; font-size: 11px; color: var(--text3); }   /* v8.50: 他 が無いとき */
 .tcf-group-label { display: inline-flex; align-items: center; margin-left: 6px; padding-left: 8px; border-left: 2px solid var(--border2); font-size: 10px; font-weight: 700; color: var(--text3); white-space: nowrap; }
 .tcf-group-label:first-of-type { margin-left: 0; padding-left: 0; border-left: 0; }
 .tsf-btn.tc-btn { padding: 4px 8px; font-family: 'DM Mono', monospace; }
@@ -1631,7 +1632,7 @@ body.resize-mode .col-align-btns { display: flex; }
       </div>
     </div>
     <!-- v8.13: バージョンはショップ切替のすぐ右に置く(右側が混むため) -->
-    <span class="build-date">v8.49</span>
+    <span class="build-date">v8.50</span>
   </div>
 
   <div class="header-right">
@@ -5157,11 +5158,13 @@ const TTAIL_CODE_FILTERS = [
   // v8.01: マニュアル。どんな値が来るか決め打ちできないのでデータから作る
   { slot: 'm', label: 'マニュアル', mode: 'auto', items: [] },
   { slot: 'c', label: '配送法',   mode: 'prefix', items: ['TAK', 'PKT', 'NP'] },
+  // v8.50: 他。タイトル末尾の型番のうち、上のどの欄にも当てはまらないもの(NRV など)。データから作る
+  { slot: 'x', label: '他',       mode: 'other',  items: [] },
 ];
 const TTAIL_CODE_AUTO_MAX = 8;   // データから作るボタンの上限
 // 初期値は TTAIL_SLOTS と同じキー。ここは読み込み順の都合で直書き
 // (TTAIL_SLOTS はこの下で定義されるため、ここから呼ぶと初期化前になる)
-let currentTailCodeFilter = { a: null, b: null, m: null, c: null };
+let currentTailCodeFilter = { a: null, b: null, m: null, c: null, x: null };   // v8.50: x = 他
 // v8.06: コピー履歴での絞り込み。null=全体 / 'done'=コピー済 / 'todo'=未コピー
 let currentTailCopyFilter = null;
 function setTailCopyFilter(k) {
@@ -5205,7 +5208,12 @@ function clearTailCodeFilter() {
   currentTailCodeFilter = _emptyTailCodeFilter();
   renderProducts();
 }
+/* v8.50: 他 = 現在のタイトルの一番うしろの型番のうち、RPR・プレ内容・マニュアル・配送法のどれにも当てはまらないもの */
+function _tailOtherCodes(p) {
+  return _titleTailList(p && p.apiTitle).filter(t => !TTAIL_SLOTS.some(sl => sl.test(t)));
+}
 function _tailCodeHit(p, slot, k) {
+  if (slot === 'x') return _tailOtherCodes(p).indexOf(k) >= 0;   // v8.50
   const v = _tailSlotValue(p, slot);
   if (!v) return false;
   const g = TTAIL_CODE_FILTERS.find(x => x.slot === slot);
@@ -5238,12 +5246,17 @@ function _renderTailCodeRow(codes) {
     autoLists[g.slot] = Object.keys(vals).sort((x, y) => x.localeCompare(y, 'en', { numeric: true }))
       .slice(0, TTAIL_CODE_AUTO_MAX);
   }
+  // v8.50: 他。実際にタイトルの末尾にある「どの欄にも当てはまらない型番」から作る
+  { const vals = {};
+    for (const c of list) for (const t of _tailOtherCodes(productCache[c])) vals[t] = (vals[t] || 0) + 1;
+    autoLists.x = Object.keys(vals).sort((x, y) => x.localeCompare(y, 'en', { numeric: true })).slice(0, TTAIL_CODE_AUTO_MAX); }
   const anyOn = TTAIL_CODE_FILTERS.some(g => currentTailCodeFilter[g.slot] !== null);
   let html = `<span class="toolbar-label"><span class="auto-pill" title="現在のタイトルの一番うしろから自動で取っています">自動抽出</span>🏷 型番:</span>`;
   html += `<button type="button" class="tsf-btn${anyOn ? '' : ' active'}" onclick="clearTailCodeFilter()" title="型番の絞り込みをすべて解除">全体 <span class="tsf-count">(${list.length})</span></button>`;
   for (const g of TTAIL_CODE_FILTERS) {
-    const items = (g.mode === 'auto') ? (autoLists[g.slot] || []) : g.items;
-    html += `<span class="tcf-group-label">${_escape(g.label)}</span>`;
+    const items = (g.mode === 'auto' || g.mode === 'other') ? (autoLists[g.slot] || []) : g.items;
+    html += `<span class="tcf-group-label"${g.slot === 'x' ? ' title="RPR・プレ内容・マニュアル・配送法のどれにも当てはまらない型番(NRV など)"' : ''}>${_escape(g.label)}</span>`;
+    if (g.slot === 'x' && !items.length) html += `<span class="tcf-none">なし</span>`;   // v8.50
     for (const k of items) {
       let n = 0;
       for (const c of list) if (_tailCodeHit(productCache[c], g.slot, k)) n++;
@@ -7951,7 +7964,7 @@ const TTAIL_SLOTS = [
   { key: 'c', label: '配送法',   ph: 'PKT2',  hint: 'TAK・PKT・NP で始まる型番', test: t => /^(TAK|PK|NP)/.test(t), noCopy: true },
 ];
 // 欄の初期値(絞り込みの状態を作るのに使う)。欄を増やしてもここは直さなくてよい
-function _emptyTailCodeFilter() { const o = {}; TTAIL_SLOTS.forEach(sl => { o[sl.key] = null; }); return o; }
+function _emptyTailCodeFilter() { const o = {}; TTAIL_SLOTS.forEach(sl => { o[sl.key] = null; }); o.x = null; return o; }   // v8.50: x = 他
 const TTAIL_SORT_KEYS = TTAIL_SLOTS.map(sl => 'tail' + sl.key.toUpperCase());
 // タイトルから取り出した型番を、条件の合う欄へ順に入れる(先に埋まった欄は上書きしない)
 function _tailAutoSlots(p) {
@@ -8118,6 +8131,10 @@ const TTAIL_LEGEND = [
     ['TAK…', '宅急便'],
     ['PK…（PKT2 など）', 'パケット'],
     ['NP…', 'ネコポス'],
+  ]},
+  // v8.50
+  { title: '他', slot: '上のどれにも当てはまらない型番', rows: [
+    ['NRV など', '上の4つ以外の型番。「🏷 型番:」の行の「他」に、見つかったものが出る'],
   ]},
 ];
 function openTailLegend() {
@@ -13588,7 +13605,7 @@ async function init() {
     _shopUrlWarn = '';
     setTimeout(function () { _showToast(_w, 'error'); }, 300);
   }
-  console.log('[reviewcheck] v8.49 initialized / shop=' + _getCurrentShopId());
+  console.log('[reviewcheck] v8.50 initialized / shop=' + _getCurrentShopId());
 }
 
 // v7.87: rankingDateTime(ランキング欄の「日時」)を廃止。
