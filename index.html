@@ -1632,7 +1632,7 @@ body.resize-mode .col-align-btns { display: flex; }
       </div>
     </div>
     <!-- v8.13: バージョンはショップ切替のすぐ右に置く(右側が混むため) -->
-    <span class="build-date">v8.50</span>
+    <span class="build-date">v8.51</span>
   </div>
 
   <div class="header-right">
@@ -8113,7 +8113,7 @@ function onTailCodeChange(input) {
  */
 const TTAIL_LEGEND = [
   { title: 'RPR', slot: 'RP＋英字', rows: [
-    ['RPR', 'レビュープレゼントあり'],
+    ['RPR', 'レビュープレゼント依頼用紙'],   // v8.51
   ]},
   { title: 'プレ内容', slot: 'RP＋数字', rows: [
     ['RP1', '薄い耐震マット'],
@@ -13605,7 +13605,7 @@ async function init() {
     _shopUrlWarn = '';
     setTimeout(function () { _showToast(_w, 'error'); }, 300);
   }
-  console.log('[reviewcheck] v8.50 initialized / shop=' + _getCurrentShopId());
+  console.log('[reviewcheck] v8.51 initialized / shop=' + _getCurrentShopId());
 }
 
 // v7.87: rankingDateTime(ランキング欄の「日時」)を廃止。
