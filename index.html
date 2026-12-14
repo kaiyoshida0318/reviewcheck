@@ -986,11 +986,11 @@ body.mode-title2 .tail-work-row,
 body.mode-title2 .tail-code-row,
 body.mode-title2 .tail-copy-row { display: flex; flex-basis: 100%; align-items: center; gap: 6px; flex-wrap: wrap; row-gap: 6px; }
 /* v8.00: 型番の行はボタンが多いので、3つのかたまりに小さな見出しを付けて区切る */
-/* v8.60: 他「なし」。1件でもあれば赤く目立たせる */
-.tsf-btn.tc-none-btn { color: var(--text3); }
-.tsf-btn.tc-none-btn.is-alert { color: #fff; background: #d32f2f; border-color: #b71c1c; font-weight: 800; box-shadow: 0 0 0 2px rgba(211,47,47,0.25); }
-.tsf-btn.tc-none-btn.is-alert .tsf-count { color: #fff; }
-.tsf-btn.tc-none-btn.is-alert.active { background: #8e0000; border-color: #8e0000; }
+/* v8.61: 他「他あり」(RPR・プレ内容・マニュアル以外が入っている商品の合計)。1件でもあれば赤く目立たせる。「なし」は普通の色 */
+.tsf-btn.tc-none-btn, .tsf-btn.tc-any-btn { color: var(--text3); }
+.tsf-btn.tc-any-btn.is-alert { color: #fff; background: #d32f2f; border-color: #b71c1c; font-weight: 800; box-shadow: 0 0 0 2px rgba(211,47,47,0.25); }
+.tsf-btn.tc-any-btn.is-alert .tsf-count { color: #fff; }
+.tsf-btn.tc-any-btn.is-alert.active { background: #8e0000; border-color: #8e0000; }
 .tcf-none { display: inline-flex; align-items: center; padding: 0 4px; font-size: 11px; color: var(--text3); }   /* v8.50: 他 が無いとき */
 .tcf-group-label { display: inline-flex; align-items: center; margin-left: 6px; padding-left: 8px; border-left: 2px solid var(--border2); font-size: 10px; font-weight: 700; color: var(--text3); white-space: nowrap; }
 .tcf-group-label:first-of-type { margin-left: 0; padding-left: 0; border-left: 0; }
@@ -1665,7 +1665,7 @@ body.resize-mode .col-align-btns { display: flex; }
       </div>
     </div>
     <!-- v8.13: バージョンはショップ切替のすぐ右に置く(右側が混むため) -->
-    <span class="build-date">v8.60</span>
+    <span class="build-date">v8.61</span>
   </div>
 
   <div class="header-right">
@@ -5182,22 +5182,24 @@ function _tailWorkKey(p) { return (p && typeof p.tailWork === 'string' && p.tail
 // v8.53: レビュー依頼紙同梱
 let currentTailReviewFilter = null;  // null | 'all' (RPR全体, v8.56) | '' (未設定) | 'grad' | 'fight'
 function setTailReviewFilter(k) {
-  // v8.59: どれかが必ず選ばれている。選んでいるものをもう一度押すと(ダブルクリックでも)「RPR全体」に戻る
-  const next = (_tailReviewSel() === k) ? 'all' : k;
+  // v8.59 / v8.61: どれかが必ず選ばれている。選んでいるものをもう一度押すと(ダブルクリックでも)「全体」に戻る
+  const next = (_tailReviewSel() === k) ? null : k;
   _clearOtherFilters('treview');
   currentTailReviewFilter = next;
   renderProducts();
 }
 /* v8.59: タイトル末尾用は いつも RPR の商品だけ。何も選ばれていない(null)ときは「RPR全体」として扱う。
  *   ほかの行(型番・並び順)を押すと _clearOtherFilters でここが null に戻るが、それも RPR全体 になる */
-function _tailReviewSel() { return currentTailReviewFilter === null ? 'all' : currentTailReviewFilter; }
+// v8.61: null = 全体(通常商品すべて)。表も型番の件数も 通常商品すべて(ゆかい屋なら 179 件)
+function _tailReviewSel() { return currentTailReviewFilter; }
 /* v8.56: レビュー依頼紙同梱は 型番が RPR の商品だけが対象(上部の「🏷 型番:」の RPR と同じ数え方) */
 // v8.59: タイトルの途中に RPR がある商品(並び順が「問題有り」になる、直したい商品)も入れる
 function _isRprProduct(p) { return _tailCodeHit(p, 'a', 'RPR') || _titleTokens(p && p.apiTitle).indexOf('RPR') >= 0; }
 function _passesTailReviewFilter(p) {
-  // v8.59: タイトル末尾用(ここは title2 の中でしか呼ばれない)は いつも RPR の商品だけ
-  if (!_isRprProduct(p)) return false;
+  // v8.61: 全体(null)なら通常商品すべて。RPR全体・未設定・卒業予定・ずっと戦う は RPR の商品だけ
   const sel = _tailReviewSel();
+  if (sel === null) return true;
+  if (!_isRprProduct(p)) return false;
   return sel === 'all' || _tailReviewKey(p) === sel;
 }
 function _tailReviewKey(p) {
@@ -5274,6 +5276,7 @@ function _tailOtherCodes(p) {
 }
 function _tailCodeHit(p, slot, k) {
   if (slot === 'x' && k === '__none__') return _tailOtherCodes(p).length === 0;   // v8.60: 他が1つも無い
+  if (slot === 'x' && k === '__any__') return _tailOtherCodes(p).length > 0;      // v8.61: 他が1つでもある(合計)
   if (slot === 'x') return _tailOtherCodes(p).indexOf(k) >= 0;   // v8.50
   const v = _tailSlotValue(p, slot);
   if (!v) return false;
@@ -5293,7 +5296,7 @@ function _renderTailCodeRow(codes) {
   if (tableMode !== 'title2') { box.innerHTML = ''; return; }
   const list = (codes || Object.keys(productCache)).filter(c => {
     const p = productCache[c];
-    return p && p.status !== 'ignore' && _isRprProduct(p);   // v8.59: タイトル末尾用は RPR の商品だけ
+    return p && p.status !== 'ignore';   // v8.61: 通常商品すべてで数える(v8.59 の RPR だけ、はやめた)
   });
   // v8.01: mode:'auto' のかたまりは、実際に入っている値からボタンを作る
   const autoLists = {};
@@ -5318,13 +5321,13 @@ function _renderTailCodeRow(codes) {
     const items = (g.mode === 'auto' || g.mode === 'other') ? (autoLists[g.slot] || []) : g.items;
     html += `<span class="tcf-group-label"${g.slot === 'x' ? ' title="RPR・プレ内容・マニュアルのどれにも当てはまらない型番(TAK・PKT・NP・NRV など)"' : ''}>${_escape(g.label)}</span>`;
     if (g.slot === 'x') {
-      // v8.60: 他の型番が1つも付いていない商品。いつも出し、1件でもあれば赤く目立たせる
-      let nn = 0;
-      for (const c of list) if (_tailCodeHit(productCache[c], 'x', '__none__')) nn++;
-      const onN = currentTailCodeFilter.x === '__none__';
-      html += `<button type="button" class="tsf-btn tc-btn tc-none-btn${nn > 0 ? ' is-alert' : ''}${onN ? ' active' : ''}"`
-        + ` onclick="setTailCodeFilter('x','__none__')" title="他の型番(TAK・PKT・NP・NRV など)が1つも付いていない商品だけ表示(もう一度押すと解除)">`
-        + `${nn > 0 ? '⚠ ' : ''}なし <span class="tsf-count">(${nn})</span></button>`;
+      // v8.61: 他あり = RPR・プレ内容・マニュアル以外の型番が入ってしまっている商品の合計。1件でもあれば赤く目立たせる
+      let na = 0;
+      for (const c of list) if (_tailCodeHit(productCache[c], 'x', '__any__')) na++;
+      const onA = currentTailCodeFilter.x === '__any__';
+      html += `<button type="button" class="tsf-btn tc-btn tc-any-btn${na > 0 ? ' is-alert' : ''}${onA ? ' active' : ''}"`
+        + ` onclick="setTailCodeFilter('x','__any__')" title="RPR・プレ内容・マニュアル以外の型番(TAK・PKT・NP・NRV など)が入ってしまっている商品だけ表示(もう一度押すと解除)">`
+        + `${na > 0 ? '⚠ ' : ''}他あり <span class="tsf-count">(${na})</span></button>`;
     }
     for (const k of items) {
       let n = 0;
@@ -5334,6 +5337,15 @@ function _renderTailCodeRow(codes) {
         + ` onclick="setTailCodeFilter('${_escape(g.slot)}','${_escape(k)}')"`
         + ` title="${_escape(g.label)} が ${_escape(k)} の商品だけ表示(もう一度押すと解除)">`
         + `${_escape(k)} <span class="tsf-count">(${n})</span></button>`;
+    }
+    if (g.slot === 'x') {
+      // v8.60 / v8.61: 他が1つも付いていない商品(=きれいな状態)。いつも出すが、色は普通
+      let nn = 0;
+      for (const c of list) if (_tailCodeHit(productCache[c], 'x', '__none__')) nn++;
+      const onN = currentTailCodeFilter.x === '__none__';
+      html += `<button type="button" class="tsf-btn tc-btn tc-none-btn${onN ? ' active' : ''}"`
+        + ` onclick="setTailCodeFilter('x','__none__')" title="RPR・プレ内容・マニュアル以外の型番が1つも入っていない商品だけ表示(もう一度押すと解除)">`
+        + `なし <span class="tsf-count">(${nn})</span></button>`;
     }
   }
   // v8.48: 型番の意味(RPR・プレ内容・マニュアル・配送法)をまとめたモーダル。行の一番うしろ
@@ -5374,30 +5386,30 @@ function _renderTailFilterRows(codes) {
   for (const code of (codes || Object.keys(productCache))) {
     const p = productCache[code];
     if (!p || p.status === 'ignore') continue;
-    if (!_isRprProduct(p)) continue;   // v8.59: タイトル末尾用は RPR の商品だけで数える
     oc[_tailOrderValue(p)] = (oc[_tailOrderValue(p)] || 0) + 1;
     wc[_tailWorkKey(p)] = (wc[_tailWorkKey(p)] || 0) + 1;
     if (_isRprProduct(p)) { rc[_tailReviewKey(p)] = (rc[_tailReviewKey(p)] || 0) + 1; rprTotal++; }   // v8.53 / v8.56: RPR の商品だけ
     total++;
   }
   _renderTailFilterRow('tailOrderRow', '<span class="auto-pill" title="現在のタイトルから自動で判定しています">自動抽出</span>🔢 並び順:', TTAIL_ORDER_OPTS, oc, total, currentTailOrderFilter, 'setTailOrderFilter');
-  _renderTailReviewRow(rc, rprTotal);   // v8.53 / v8.56: RPR の商品だけで数える専用の行
+  _renderTailReviewRow(rc, rprTotal, total);   // v8.53 / v8.56 / v8.61: 先頭に 全体(通常商品すべて)
   // v8.54: 🛠 対応 の行はなくした
 }
 /* v8.56: 📄 レビュー依頼紙同梱 の行。型番が RPR の商品だけが対象なので、
  *   先頭は「全体」ではなく「RPR全体」(押すと RPR の商品だけに絞る)。何も押していなければ表は全商品。
  *   未設定 + 卒業予定 + ずっと戦う = RPR全体 になる。右端に説明を出す。 */
-function _renderTailReviewRow(counts, rprTotal) {
+function _renderTailReviewRow(counts, rprTotal, allTotal) {
   const box = document.getElementById('tailReviewRow');
   if (!box) return;
-  const cur = _tailReviewSel();   // v8.59: 必ずどれかが選ばれている
+  const cur = _tailReviewSel();   // v8.59: 必ずどれかが選ばれている(null = 全体)
   let html = `<span class="toolbar-label"><span class="auto-pill manual-pill" title="各行のドロップダウンで、自分で選んで付けます">手動選択</span>📄 レビュー依頼紙同梱:</span>`;   // v8.58
-  html += `<button type="button" class="tsf-btn tr-all${cur === 'all' ? ' active' : ''}" onclick="setTailReviewFilter('all')" title="型番が RPR の商品をすべて表示(タイトル末尾用はいつも RPR の商品だけ)">RPR全体 <span class="tsf-count">(${rprTotal})</span></button>`;
+  html += `<button type="button" class="tsf-btn${cur === null ? ' active' : ''}" onclick="setTailReviewFilter(null)" title="通常商品をすべて表示">全体 <span class="tsf-count">(${allTotal})</span></button>`;   // v8.61
+  html += `<button type="button" class="tsf-btn tr-all${cur === 'all' ? ' active' : ''}" onclick="setTailReviewFilter('all')" title="型番が RPR の商品だけ表示(もう一度押すと 全体 に戻る)">RPR全体 <span class="tsf-count">(${rprTotal})</span></button>`;
   for (const o of TTAIL_REVIEW_OPTS) {
-    html += `<button type="button" class="tsf-btn ${o.cls}${cur === o.key ? ' active' : ''}" onclick="setTailReviewFilter('${_escape(o.key)}')" title="型番が RPR の商品のうち、${_escape(o.label)}のものだけ表示(もう一度押すと RPR全体 に戻る)">`
+    html += `<button type="button" class="tsf-btn ${o.cls}${cur === o.key ? ' active' : ''}" onclick="setTailReviewFilter('${_escape(o.key)}')" title="型番が RPR の商品のうち、${_escape(o.label)}のものだけ表示(もう一度押すと 全体 に戻る)">`
       + `${_escape(o.label)} <span class="tsf-count">(${counts[o.key] || 0})</span></button>`;
   }
-  html += `<span class="tr-note">※ タイトル末尾用は、型番が <strong>RPR</strong>（レビュープレゼント依頼用紙）の商品だけを表示しています。上の型番・並び順の件数も RPR の商品の中で数えています</span>`;
+  html += `<span class="tr-note">※ レビュー依頼紙同梱は、型番が <strong>RPR</strong>（レビュープレゼント依頼用紙）の商品だけが対象です（RPR全体 = 未設定 + 卒業予定 + ずっと戦う）</span>`;
   box.innerHTML = html;
 }
 function setTitleQuery(q) {
@@ -8241,8 +8253,9 @@ const TTAIL_LEGEND = [
   ]},
   // v8.50 / v8.60: 配送法(TAK・PKT・NP)は運用をやめたので「他」に入る
   { title: '他', slot: '上のどれにも当てはまらない型番', rows: [
-    ['TAK・PKT・NP・NRV など', '上の3つ以外の型番。「🏷 型番:」の行の「他」に、見つかったものが出る'],
-    ['なし', '他の型番が1つも付いていない商品。1件でもあれば赤く表示'],
+    ['他あり', 'RPR・プレ内容・マニュアル以外の型番が入ってしまっている商品の合計。1件でもあれば赤く表示'],
+    ['TAK・PKT・NP・NRV など', '入ってしまっている型番。「🏷 型番:」の行の「他」に、見つかったものが1つずつ出る'],
+    ['なし', 'RPR・プレ内容・マニュアル以外が何も入っていない商品(正常)'],
   ]},
 ];
 function openTailLegend() {
