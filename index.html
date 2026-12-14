@@ -1660,7 +1660,7 @@ body.resize-mode .col-align-btns { display: flex; }
       </div>
     </div>
     <!-- v8.13: バージョンはショップ切替のすぐ右に置く(右側が混むため) -->
-    <span class="build-date">v8.58</span>
+    <span class="build-date">v8.59</span>
   </div>
 
   <div class="header-right">
@@ -5178,17 +5178,23 @@ function _tailWorkKey(p) { return (p && typeof p.tailWork === 'string' && p.tail
 // v8.53: レビュー依頼紙同梱
 let currentTailReviewFilter = null;  // null | 'all' (RPR全体, v8.56) | '' (未設定) | 'grad' | 'fight'
 function setTailReviewFilter(k) {
-  const next = (currentTailReviewFilter === k) ? null : k;
+  // v8.59: どれかが必ず選ばれている。選んでいるものをもう一度押すと(ダブルクリックでも)「RPR全体」に戻る
+  const next = (_tailReviewSel() === k) ? 'all' : k;
   _clearOtherFilters('treview');
   currentTailReviewFilter = next;
   renderProducts();
 }
+/* v8.59: タイトル末尾用は いつも RPR の商品だけ。何も選ばれていない(null)ときは「RPR全体」として扱う。
+ *   ほかの行(型番・並び順)を押すと _clearOtherFilters でここが null に戻るが、それも RPR全体 になる */
+function _tailReviewSel() { return currentTailReviewFilter === null ? 'all' : currentTailReviewFilter; }
 /* v8.56: レビュー依頼紙同梱は 型番が RPR の商品だけが対象(上部の「🏷 型番:」の RPR と同じ数え方) */
-function _isRprProduct(p) { return _tailCodeHit(p, 'a', 'RPR'); }
+// v8.59: タイトルの途中に RPR がある商品(並び順が「問題有り」になる、直したい商品)も入れる
+function _isRprProduct(p) { return _tailCodeHit(p, 'a', 'RPR') || _titleTokens(p && p.apiTitle).indexOf('RPR') >= 0; }
 function _passesTailReviewFilter(p) {
-  if (currentTailReviewFilter === null) return true;
+  // v8.59: タイトル末尾用(ここは title2 の中でしか呼ばれない)は いつも RPR の商品だけ
   if (!_isRprProduct(p)) return false;
-  return currentTailReviewFilter === 'all' || _tailReviewKey(p) === currentTailReviewFilter;
+  const sel = _tailReviewSel();
+  return sel === 'all' || _tailReviewKey(p) === sel;
 }
 function _tailReviewKey(p) {
   const v = (p && typeof p.tailReview === 'string') ? p.tailReview : '';
@@ -5283,7 +5289,7 @@ function _renderTailCodeRow(codes) {
   if (tableMode !== 'title2') { box.innerHTML = ''; return; }
   const list = (codes || Object.keys(productCache)).filter(c => {
     const p = productCache[c];
-    return p && p.status !== 'ignore';
+    return p && p.status !== 'ignore' && _isRprProduct(p);   // v8.59: タイトル末尾用は RPR の商品だけ
   });
   // v8.01: mode:'auto' のかたまりは、実際に入っている値からボタンを作る
   const autoLists = {};
@@ -5356,6 +5362,7 @@ function _renderTailFilterRows(codes) {
   for (const code of (codes || Object.keys(productCache))) {
     const p = productCache[code];
     if (!p || p.status === 'ignore') continue;
+    if (!_isRprProduct(p)) continue;   // v8.59: タイトル末尾用は RPR の商品だけで数える
     oc[_tailOrderValue(p)] = (oc[_tailOrderValue(p)] || 0) + 1;
     wc[_tailWorkKey(p)] = (wc[_tailWorkKey(p)] || 0) + 1;
     if (_isRprProduct(p)) { rc[_tailReviewKey(p)] = (rc[_tailReviewKey(p)] || 0) + 1; rprTotal++; }   // v8.53 / v8.56: RPR の商品だけ
@@ -5371,14 +5378,14 @@ function _renderTailFilterRows(codes) {
 function _renderTailReviewRow(counts, rprTotal) {
   const box = document.getElementById('tailReviewRow');
   if (!box) return;
-  const cur = currentTailReviewFilter;
+  const cur = _tailReviewSel();   // v8.59: 必ずどれかが選ばれている
   let html = `<span class="toolbar-label"><span class="auto-pill manual-pill" title="各行のドロップダウンで、自分で選んで付けます">手動選択</span>📄 レビュー依頼紙同梱:</span>`;   // v8.58
-  html += `<button type="button" class="tsf-btn tr-all${cur === 'all' ? ' active' : ''}" onclick="setTailReviewFilter('all')" title="型番が RPR の商品だけ表示(もう一度押すと解除)">RPR全体 <span class="tsf-count">(${rprTotal})</span></button>`;
+  html += `<button type="button" class="tsf-btn tr-all${cur === 'all' ? ' active' : ''}" onclick="setTailReviewFilter('all')" title="型番が RPR の商品をすべて表示(タイトル末尾用はいつも RPR の商品だけ)">RPR全体 <span class="tsf-count">(${rprTotal})</span></button>`;
   for (const o of TTAIL_REVIEW_OPTS) {
-    html += `<button type="button" class="tsf-btn ${o.cls}${cur === o.key ? ' active' : ''}" onclick="setTailReviewFilter('${_escape(o.key)}')" title="型番が RPR の商品のうち、${_escape(o.label)}のものだけ表示(もう一度押すと解除)">`
+    html += `<button type="button" class="tsf-btn ${o.cls}${cur === o.key ? ' active' : ''}" onclick="setTailReviewFilter('${_escape(o.key)}')" title="型番が RPR の商品のうち、${_escape(o.label)}のものだけ表示(もう一度押すと RPR全体 に戻る)">`
       + `${_escape(o.label)} <span class="tsf-count">(${counts[o.key] || 0})</span></button>`;
   }
-  html += `<span class="tr-note">※ 型番が <strong>RPR</strong>（レビュープレゼント依頼用紙）の商品だけが対象です。件数も RPR の商品の中で数えています</span>`;
+  html += `<span class="tr-note">※ タイトル末尾用は、型番が <strong>RPR</strong>（レビュープレゼント依頼用紙）の商品だけを表示しています。上の型番・並び順の件数も RPR の商品の中で数えています</span>`;
   box.innerHTML = html;
 }
 function setTitleQuery(q) {
@@ -13706,7 +13713,7 @@ async function init() {
     _shopUrlWarn = '';
     setTimeout(function () { _showToast(_w, 'error'); }, 300);
   }
-  console.log('[reviewcheck] v8.58 initialized / shop=' + _getCurrentShopId());
+  console.log('[reviewcheck] v8.59 initialized / shop=' + _getCurrentShopId());
 }
 
 // v7.87: rankingDateTime(ランキング欄の「日時」)を廃止。
