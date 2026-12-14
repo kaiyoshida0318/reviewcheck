@@ -163,7 +163,15 @@ body.mode-third .tag-filter-row { display: none; }
 .tail-work-row > .toolbar-label,
 .tail-code-row > .toolbar-label,
 .tail-copy-row > .toolbar-label,
+.tail-review-row > .toolbar-label,
 .title-filter-row > .toolbar-label { flex-shrink: 0; min-width: 104px; }
+/* v8.53: タイトル末尾用は「レビュー依頼紙同梱:」が長いので、この画面の行は見出しの幅をそろえて広げる */
+body.mode-title2 .tail-code-row > .toolbar-label,
+body.mode-title2 .tail-order-row > .toolbar-label,
+body.mode-title2 .tail-review-row > .toolbar-label,
+body.mode-title2 .tail-work-row > .toolbar-label,
+body.mode-title2 .tail-copy-row > .toolbar-label,
+body.mode-title2 .title-filter-row > .toolbar-label { min-width: 150px; }
 .tag-filter-row { gap: 6px; flex-wrap: wrap; row-gap: 6px; flex-basis: 100%; }
 /* v7.87: 3行のボタンは同じ作り。配色は --c(文字/選択時の背景) と --cb(枠) で受け取る。
    クラスの付け外しだけで選択の見た目が変わるので、描き直しの有無で差が出ない。 */
@@ -969,7 +977,8 @@ body.mode-titleish .title-filter-row { display: flex; flex-basis: 100%; align-it
 .title-status-row { display: none; }
 body.mode-title .title-status-row { display: flex; flex-basis: 100%; align-items: center; gap: 6px; flex-wrap: wrap; row-gap: 6px; }
 /* v7.97: タイトル末尾用の絞り込み(並び順 / 対応 / 型番)。冠状態と同じ見た目 */
-.tail-order-row, .tail-work-row, .tail-code-row, .tail-copy-row { display: none; }
+.tail-order-row, .tail-work-row, .tail-code-row, .tail-copy-row, .tail-review-row { display: none; }
+body.mode-title2 .tail-review-row,
 body.mode-title2 .tail-order-row,
 body.mode-title2 .tail-work-row,
 body.mode-title2 .tail-code-row,
@@ -990,6 +999,11 @@ body.mode-title2 #rankingKindFilterGroup { display: none !important; }
 .tsf-btn.to-ng { color: #c62828; border-color: rgba(198,40,40,0.45); }
 .tsf-btn.to-ng.active { background: #c62828; border-color: #c62828; color: #fff; }
 .tsf-btn.tw-wip { color: #e65100; border-color: rgba(230,81,0,0.4); }
+/* v8.53: レビュー依頼紙同梱 */
+.tsf-btn.tr-grad { color: #00796b; border-color: rgba(0,121,107,0.45); }
+.tsf-btn.tr-grad.active { background: #00796b; border-color: #00796b; color: #fff; }
+.tsf-btn.tr-fight { color: #6a1b9a; border-color: rgba(106,27,154,0.45); }
+.tsf-btn.tr-fight.active { background: #6a1b9a; border-color: #6a1b9a; color: #fff; }
 .tsf-btn.tw-wip.active { background: #e65100; border-color: #e65100; color: #fff; }
 .tsf-btn { display: inline-flex; align-items: center; gap: 4px; padding: 4px 10px; font-family: inherit; font-size: 11px; font-weight: 600; color: var(--text2); background: var(--surface); border: 1px solid var(--border2); border-radius: var(--radius-sm); cursor: pointer; white-space: nowrap; transition: all 0.12s; }
 .tsf-btn:hover { background: var(--surface2); }
@@ -1148,6 +1162,9 @@ body.bulk-edit-mode .col-ranking .ttail-copied-x { pointer-events: auto; }
 .ttail-order-mark.to-ng   { color: #c62828; background: #ffebee; border-color: rgba(198,40,40,0.45); }
 .ttail-select.tw-none { color: var(--text3); }
 .ttail-select.tw-wip  { color: #e65100; background: #fff3e0; border-color: rgba(230,81,0,0.3); }
+.ttail-select.tr-none  { color: var(--text3); }
+.ttail-select.tr-grad  { color: #00796b; background: #e0f2f1; border-color: rgba(0,121,107,0.35); font-weight: 700; }
+.ttail-select.tr-fight { color: #6a1b9a; background: #f3e5f5; border-color: rgba(106,27,154,0.35); font-weight: 700; }
 /* 手で選び直した並び順は、左に印を出して自動判定と区別する */
 .ttail-select.ttail-order.is-manual { box-shadow: inset 3px 0 0 #1976d2; }
 body.bulk-edit-mode .col-ranking .ttail-select { pointer-events: auto; }
@@ -1632,7 +1649,7 @@ body.resize-mode .col-align-btns { display: flex; }
       </div>
     </div>
     <!-- v8.13: バージョンはショップ切替のすぐ右に置く(右側が混むため) -->
-    <span class="build-date">v8.51</span>
+    <span class="build-date">v8.53</span>
   </div>
 
   <div class="header-right">
@@ -1769,6 +1786,8 @@ body.resize-mode .col-align-btns { display: flex; }
         <!-- v8.00: 型番そのもので絞り込む行(RPR / プレ内容 / PKT・NP)。v8.49 で一番上へ -->
         <div class="toolbar-group tail-code-row" id="tailCodeRow"></div>
         <div class="toolbar-group tail-order-row" id="tailOrderRow"></div>
+        <!-- v8.53: レビュー依頼紙同梱(未設定 / 卒業予定 / ずっと戦う)。手で付ける印 -->
+        <div class="toolbar-group tail-review-row" id="tailReviewRow"></div>
         <div class="toolbar-group tail-work-row" id="tailWorkRow"></div>
         <!-- v8.06: コピー履歴(コピー済 / 未コピー)の絞り込みと、まとめて消すボタン -->
         <div class="toolbar-group tail-copy-row" id="tailCopyRow"></div>
@@ -4428,6 +4447,7 @@ function renderProducts() {
       if (tableMode === 'title2') {
         if (currentTailOrderFilter !== null && _tailOrderValue(p) !== currentTailOrderFilter) return false;
         if (currentTailWorkFilter !== null && _tailWorkKey(p) !== currentTailWorkFilter) return false;
+        if (currentTailReviewFilter !== null && _tailReviewKey(p) !== currentTailReviewFilter) return false;   // v8.53
         if (!_passesTailCodeFilter(p)) return false;   // v8.00: 型番での絞り込み
         // v8.06: コピー履歴での絞り込み
         if (currentTailCopyFilter === 'done' && !_tailCopiedAt(p)) return false;
@@ -4977,6 +4997,7 @@ function _clearOtherFilters(except) {
   if (except !== 'crown')   currentTitleStatusFilter = null;
   if (except !== 'torder')  currentTailOrderFilter = null;
   if (except !== 'twork')   currentTailWorkFilter = null;
+  if (except !== 'treview') currentTailReviewFilter = null;   // v8.53
   if (except !== 'tcopy')   currentTailCopyFilter = null;
   if (except !== 'tcode')   currentTailCodeFilter = _emptyTailCodeFilter();
   if (except !== 'tquery')  { currentTitleQuery = ''; titleExceptOn = false; }
@@ -5143,6 +5164,18 @@ function setTailWorkFilter(k) {
   renderProducts();
 }
 function _tailWorkKey(p) { return (p && typeof p.tailWork === 'string' && p.tailWork) ? p.tailWork : ''; }
+// v8.53: レビュー依頼紙同梱
+let currentTailReviewFilter = null;  // null | '' (未設定) | 'grad' | 'fight'
+function setTailReviewFilter(k) {
+  const next = (currentTailReviewFilter === k) ? null : k;
+  _clearOtherFilters('treview');
+  currentTailReviewFilter = next;
+  renderProducts();
+}
+function _tailReviewKey(p) {
+  const v = (p && typeof p.tailReview === 'string') ? p.tailReview : '';
+  return TTAIL_REVIEW_OPTS.some(o => o.key === v) ? v : '';
+}
 
 /* ══ v8.00: 型番そのもので絞り込む行 ═══════════════════════════════════════
  *   3つのかたまり(欄ごと)に分かれていて、かたまりごとに1つ選べる。
@@ -5290,22 +5323,27 @@ function _renderTailFilterRows(codes) {
   if (tableMode !== 'title2') {
     const a = document.getElementById('tailOrderRow');
     const b = document.getElementById('tailWorkRow');
+    const r = document.getElementById('tailReviewRow');   // v8.53
     if (a) a.innerHTML = '';
     if (b) b.innerHTML = '';
+    if (r) r.innerHTML = '';
     return;
   }
-  const oc = {}, wc = {};
+  const oc = {}, wc = {}, rc = {};
   TTAIL_ORDER_OPTS.forEach(o => { oc[o.key] = 0; });
   TTAIL_WORK_OPTS.forEach(o => { wc[o.key] = 0; });
+  TTAIL_REVIEW_OPTS.forEach(o => { rc[o.key] = 0; });
   let total = 0;
   for (const code of (codes || Object.keys(productCache))) {
     const p = productCache[code];
     if (!p || p.status === 'ignore') continue;
     oc[_tailOrderValue(p)] = (oc[_tailOrderValue(p)] || 0) + 1;
     wc[_tailWorkKey(p)] = (wc[_tailWorkKey(p)] || 0) + 1;
+    rc[_tailReviewKey(p)] = (rc[_tailReviewKey(p)] || 0) + 1;   // v8.53
     total++;
   }
   _renderTailFilterRow('tailOrderRow', '<span class="auto-pill" title="現在のタイトルから自動で判定しています">自動抽出</span>🔢 並び順:', TTAIL_ORDER_OPTS, oc, total, currentTailOrderFilter, 'setTailOrderFilter');
+  _renderTailFilterRow('tailReviewRow', '📄 レビュー依頼紙同梱:', TTAIL_REVIEW_OPTS, rc, total, currentTailReviewFilter, 'setTailReviewFilter');   // v8.53
   _renderTailFilterRow('tailWorkRow', '🛠 対応:', TTAIL_WORK_OPTS, wc, total, currentTailWorkFilter, 'setTailWorkFilter');
 }
 function setTitleQuery(q) {
@@ -8002,6 +8040,13 @@ const TTAIL_ORDER_OPTS = [
   { key: 'ok',   label: '順番問題なし', cls: 'to-ok' },
   { key: 'ng',   label: '順番問題有り', cls: 'to-ng' },
 ];
+// v8.53: レビュー依頼紙同梱。手で付ける印(p.tailReview)
+const TTAIL_REVIEW_OPTS = [
+  { key: '',      label: '未設定',     cls: 'tr-none' },
+  { key: 'grad',  label: '卒業予定',   cls: 'tr-grad' },
+  { key: 'fight', label: 'ずっと戦う', cls: 'tr-fight' },
+];
+function _tailReviewCls(k) { const o = TTAIL_REVIEW_OPTS.find(x => x.key === k); return o ? o.cls : 'tr-none'; }
 const TTAIL_WORK_OPTS = [
   { key: '',    label: '対応なし', cls: 'tw-none' },
   { key: 'wip', label: '対応中',   cls: 'tw-wip' },
@@ -8058,6 +8103,20 @@ function onTailOrderChange(sel) {
   _flashCell(sel.closest('td'));
   saveCache();
   scheduleGitHubSave();
+}
+// v8.53: レビュー依頼紙同梱を変えたとき。上の件数もその場で直す
+function onTailReviewChange(sel) {
+  const code = sel.dataset.code;
+  const p = productCache[code];
+  if (!p) return;
+  const val = TTAIL_REVIEW_OPTS.some(o => o.key === sel.value) ? sel.value : '';
+  if (!val) delete p.tailReview; else p.tailReview = val;
+  sel.className = 'ttail-select ttail-review ' + _tailReviewCls(val);
+  _touchUpdatedAt(code);
+  _flashCell(sel.closest('td'));
+  saveCache();
+  scheduleGitHubSave();
+  _renderTailFilterRows();
 }
 function onTailWorkChange(sel) {
   const code = sel.dataset.code;
@@ -8165,6 +8224,12 @@ function _renderTitleTailCell(code, p) {
   }
   html += '</div>';
   if (!api) html += `<div class="ttail-empty">タイトル未取得<span class="curtitle-note">次回の商品データ取得で入ります</span></div>`;
+  // v8.52: 並び順のマークは 型番の欄のすぐ下(見た目確認・適切なタイトルでコピー の上)
+  // v8.49: 並び順は現在のタイトルから自動判定したマーク(選べない)。理由はマウスを乗せると出る
+  const oc = _tailOrderCheck(p);
+  const oLabel = (TTAIL_ORDER_OPTS.find(o => o.key === oc.key) || {}).label || '';
+  const oIcon = oc.key === 'ok' ? '✓ ' : (oc.key === 'ng' ? '⚠ ' : '');
+  html += `<div class="ttail-order-mark ${_tailOrderCls(oc.key)}" data-code="${_escape(code)}" title="${_escape('自動判定（現在のタイトルから）: ' + oc.why)}">${oIcon}${_escape(oLabel)}</div>`;
   // v8.05: 左=見た目確認(モーダル) / 右=適切なタイトルをそのままコピー
   html += `<div class="ttail-btn-row">`
     + `<button type="button" class="ttail-copy ttail-preview-btn" data-code="${_escape(code)}"`
@@ -8174,12 +8239,14 @@ function _renderTitleTailCell(code, p) {
     + `</div>`;
   // v8.06: コピー履歴の印(消すまで残る)
   html += `<div class="ttail-copied" data-code="${_escape(code)}">${_renderTailCopiedMarkHtml(code, p)}</div>`;
-  // v7.96: 上 = 並び順 / 下 = 対応
-  // v8.49: 並び順は現在のタイトルから自動判定したマーク(選べない)。理由はマウスを乗せると出る
-  const oc = _tailOrderCheck(p);
-  const oLabel = (TTAIL_ORDER_OPTS.find(o => o.key === oc.key) || {}).label || '';
-  const oIcon = oc.key === 'ok' ? '✓ ' : (oc.key === 'ng' ? '⚠ ' : '');
-  html += `<div class="ttail-order-mark ${_tailOrderCls(oc.key)}" data-code="${_escape(code)}" title="${_escape('自動判定（現在のタイトルから）: ' + oc.why)}">${oIcon}${_escape(oLabel)}</div>`;
+  // v8.53: レビュー依頼紙同梱(上部の行と同じく 並び順 と 対応 の間)
+  const rk = _tailReviewKey(p);
+  html += `<select class="ttail-select ttail-review ${_tailReviewCls(rk)}"`
+    + ` data-code="${_escape(code)}" onchange="onTailReviewChange(this)" title="レビュー依頼紙同梱(卒業予定 / ずっと戦う)">`;
+  for (const o of TTAIL_REVIEW_OPTS) {
+    html += `<option value="${_escape(o.key)}"${rk === o.key ? ' selected' : ''}>${_escape(o.key ? o.label : 'レビュー依頼紙: 未設定')}</option>`;
+  }
+  html += `</select>`;
   const wk = (p && typeof p.tailWork === 'string') ? p.tailWork : '';
   html += `<select class="ttail-select ttail-work ${_tailWorkCls(wk)}"`
     + ` data-code="${_escape(code)}" onchange="onTailWorkChange(this)" title="タイトル末尾の対応状況">`;
@@ -8835,6 +8902,7 @@ function setTableMode(mode) {
   if (mode !== 'title2') {
     currentTailOrderFilter = null;
     currentTailWorkFilter = null;
+    currentTailReviewFilter = null;                  // v8.53
     currentTailCodeFilter = _emptyTailCodeFilter();   // v8.00
     currentTailCopyFilter = null;                    // v8.06
   }
@@ -8943,6 +9011,7 @@ function _passesBaseFiltersForCount(code, p, search) {
     if (tableMode === 'title2') {
       if (currentTailOrderFilter !== null && _tailOrderValue(p) !== currentTailOrderFilter) return false;
       if (currentTailWorkFilter !== null && _tailWorkKey(p) !== currentTailWorkFilter) return false;
+      if (currentTailReviewFilter !== null && _tailReviewKey(p) !== currentTailReviewFilter) return false;   // v8.53
       if (!_passesTailCodeFilter(p)) return false;   // v8.00: 型番での絞り込み
       if (currentTailCopyFilter === 'done' && !_tailCopiedAt(p)) return false;
       if (currentTailCopyFilter === 'todo' && _tailCopiedAt(p)) return false;
@@ -13605,7 +13674,7 @@ async function init() {
     _shopUrlWarn = '';
     setTimeout(function () { _showToast(_w, 'error'); }, 300);
   }
-  console.log('[reviewcheck] v8.51 initialized / shop=' + _getCurrentShopId());
+  console.log('[reviewcheck] v8.53 initialized / shop=' + _getCurrentShopId());
 }
 
 // v7.87: rankingDateTime(ランキング欄の「日時」)を廃止。
