@@ -1065,8 +1065,8 @@ body.mode-titleish .product-table .col-ranking {
 .curtitle-copy.copied { background: #2e7d32; color: #fff; border-color: #2e7d32; }
 .curtitle-empty { font-size: 11px; color: var(--text3); }
 /* v8.47: タイトル末尾変更の見出しの「❓ 説明」と、その説明モーダル */
-.ttail-head-line { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
-.ttail-help-btn { display: inline-flex; align-items: center; margin-left: 4px; padding: 1px 7px; font-size: 10px; font-weight: 700; color: #1565c0; background: #e3f2fd; border: 1px solid rgba(21,101,192,0.35); border-radius: 10px; cursor: pointer; white-space: nowrap; }
+/* v8.48: 「❓ 説明」は上部の「🏷 型番:」の行の一番うしろ(配送法の NP の右)に置く */
+.ttail-help-btn { display: inline-flex; align-items: center; flex-shrink: 0; margin-left: 6px; padding: 1px 7px; font-size: 10px; font-weight: 700; color: #1565c0; background: #e3f2fd; border: 1px solid rgba(21,101,192,0.35); border-radius: 10px; cursor: pointer; white-space: nowrap; }
 .ttail-help-btn:hover { color: #fff; background: #1565c0; border-color: #1565c0; }
 .tleg-sec { margin-top: 14px; }
 .tleg-sec:first-of-type { margin-top: 6px; }
@@ -1624,7 +1624,7 @@ body.resize-mode .col-align-btns { display: flex; }
       </div>
     </div>
     <!-- v8.13: バージョンはショップ切替のすぐ右に置く(右側が混むため) -->
-    <span class="build-date">v8.47</span>
+    <span class="build-date">v8.48</span>
   </div>
 
   <div class="header-right">
@@ -1841,7 +1841,7 @@ body.resize-mode .col-align-btns { display: flex; }
               </th>
               <!-- v8.44: タイトル末尾用だけで出す 現在のタイトル(タイトル末尾変更の左)。並べ替えは currentTitle と同じ -->
               <th class="col-curtitle-t2 sortable" onclick="setSortKey('currentTitle')" id="sortHeader-currentTitleT2" title="楽天側の現在のタイトル。クリックで並べ替え">現在のタイトル <span class="sort-indicator" id="sortInd-currentTitleT2"></span></th>
-              <th class="col-ranking sortable" onclick="onRankingHeadClick()" id="sortHeader-ranking" title="クリックで並べ替え"><span class="hdr-ranking">ランキング（1枚目変更） <span class="sort-indicator" id="sortInd-ranking"></span></span><span class="hdr-tail"><span class="ttail-head-line"><span>タイトル末尾変更</span><!-- v8.47: 型番の意味をまとめたモーダル。並べ替えボタンの段は幅いっぱいなので、1段上の右端(配送法の真上)に置く --><span class="ttail-help-btn" id="ttailHelpBtn" onclick="event.stopPropagation();openTailLegend()" title="型番の意味(プレゼント内容・配送法など)を見る">❓ 説明</span></span>
+              <th class="col-ranking sortable" onclick="onRankingHeadClick()" id="sortHeader-ranking" title="クリックで並べ替え"><span class="hdr-ranking">ランキング（1枚目変更） <span class="sort-indicator" id="sortInd-ranking"></span></span><span class="hdr-tail">タイトル末尾変更
                 <span class="ttail-sort-buttons">
                   <span class="review-sort-btn" onclick="event.stopPropagation();setSortKey('tailA')" id="sortBtn-tailA" title="RPR系で並べ替え">RPR<span class="sort-indicator" id="sortInd-tailA"></span></span>
                   <span class="review-sort-btn" onclick="event.stopPropagation();setSortKey('tailB')" id="sortBtn-tailB" title="プレ内容(RP1〜RP7)で並べ替え">プレ内容<span class="sort-indicator" id="sortInd-tailB"></span></span>
@@ -5247,6 +5247,8 @@ function _renderTailCodeRow(codes) {
         + `${_escape(k)} <span class="tsf-count">(${n})</span></button>`;
     }
   }
+  // v8.48: 型番の意味(RPR・プレ内容・マニュアル・配送法)をまとめたモーダル。行の一番うしろ
+  html += `<button type="button" class="ttail-help-btn" id="ttailHelpBtn" onclick="openTailLegend()" title="型番の意味(プレゼント内容・配送法など)を見る">❓ 説明</button>`;
   box.innerHTML = html;
 }
 // 1行ぶんのボタンを作る(2行で同じ形なのでまとめてある)
@@ -13573,7 +13575,7 @@ async function init() {
     _shopUrlWarn = '';
     setTimeout(function () { _showToast(_w, 'error'); }, 300);
   }
-  console.log('[reviewcheck] v8.47 initialized / shop=' + _getCurrentShopId());
+  console.log('[reviewcheck] v8.48 initialized / shop=' + _getCurrentShopId());
 }
 
 // v7.87: rankingDateTime(ランキング欄の「日時」)を廃止。
