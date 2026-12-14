@@ -1649,7 +1649,7 @@ body.resize-mode .col-align-btns { display: flex; }
       </div>
     </div>
     <!-- v8.13: バージョンはショップ切替のすぐ右に置く(右側が混むため) -->
-    <span class="build-date">v8.53</span>
+    <span class="build-date">v8.54</span>
   </div>
 
   <div class="header-right">
@@ -1788,7 +1788,6 @@ body.resize-mode .col-align-btns { display: flex; }
         <div class="toolbar-group tail-order-row" id="tailOrderRow"></div>
         <!-- v8.53: レビュー依頼紙同梱(未設定 / 卒業予定 / ずっと戦う)。手で付ける印 -->
         <div class="toolbar-group tail-review-row" id="tailReviewRow"></div>
-        <div class="toolbar-group tail-work-row" id="tailWorkRow"></div>
         <!-- v8.06: コピー履歴(コピー済 / 未コピー)の絞り込みと、まとめて消すボタン -->
         <div class="toolbar-group tail-copy-row" id="tailCopyRow"></div>
         <div class="toolbar-group title-filter-row" id="titleFilterRow"></div>
@@ -5150,7 +5149,7 @@ function _renderTitleStatusRow(codes) {
  *   件数は「通常」の商品だけを数える(無視は対象外)。
  */
 let currentTailOrderFilter = null;   // null | 'none' | 'ok' | 'ng'
-let currentTailWorkFilter = null;    // null | '' (対応なし) | 'wip'
+let currentTailWorkFilter = null;    // null | '' (対応なし) | 'wip'   ※ v8.54 で画面からはなくした。常に null のまま
 function setTailOrderFilter(k) {
   const next = (currentTailOrderFilter === k) ? null : k;
   _clearOtherFilters('torder');
@@ -5344,7 +5343,7 @@ function _renderTailFilterRows(codes) {
   }
   _renderTailFilterRow('tailOrderRow', '<span class="auto-pill" title="現在のタイトルから自動で判定しています">自動抽出</span>🔢 並び順:', TTAIL_ORDER_OPTS, oc, total, currentTailOrderFilter, 'setTailOrderFilter');
   _renderTailFilterRow('tailReviewRow', '📄 レビュー依頼紙同梱:', TTAIL_REVIEW_OPTS, rc, total, currentTailReviewFilter, 'setTailReviewFilter');   // v8.53
-  _renderTailFilterRow('tailWorkRow', '🛠 対応:', TTAIL_WORK_OPTS, wc, total, currentTailWorkFilter, 'setTailWorkFilter');
+  // v8.54: 🛠 対応 の行はなくした
 }
 function setTitleQuery(q) {
   // 同じ語をもう一度押したら解除
@@ -8230,6 +8229,14 @@ function _renderTitleTailCell(code, p) {
   const oLabel = (TTAIL_ORDER_OPTS.find(o => o.key === oc.key) || {}).label || '';
   const oIcon = oc.key === 'ok' ? '✓ ' : (oc.key === 'ng' ? '⚠ ' : '');
   html += `<div class="ttail-order-mark ${_tailOrderCls(oc.key)}" data-code="${_escape(code)}" title="${_escape('自動判定（現在のタイトルから）: ' + oc.why)}">${oIcon}${_escape(oLabel)}</div>`;
+  // v8.53: レビュー依頼紙同梱。v8.54 で 並び順のマークのすぐ下(見た目確認の上)へ
+  const rk = _tailReviewKey(p);
+  html += `<select class="ttail-select ttail-review ${_tailReviewCls(rk)}"`
+    + ` data-code="${_escape(code)}" onchange="onTailReviewChange(this)" title="レビュー依頼紙同梱(卒業予定 / ずっと戦う)">`;
+  for (const o of TTAIL_REVIEW_OPTS) {
+    html += `<option value="${_escape(o.key)}"${rk === o.key ? ' selected' : ''}>${_escape(o.key ? o.label : 'レビュー依頼紙: 未設定')}</option>`;
+  }
+  html += `</select>`;
   // v8.05: 左=見た目確認(モーダル) / 右=適切なタイトルをそのままコピー
   html += `<div class="ttail-btn-row">`
     + `<button type="button" class="ttail-copy ttail-preview-btn" data-code="${_escape(code)}"`
@@ -8239,21 +8246,7 @@ function _renderTitleTailCell(code, p) {
     + `</div>`;
   // v8.06: コピー履歴の印(消すまで残る)
   html += `<div class="ttail-copied" data-code="${_escape(code)}">${_renderTailCopiedMarkHtml(code, p)}</div>`;
-  // v8.53: レビュー依頼紙同梱(上部の行と同じく 並び順 と 対応 の間)
-  const rk = _tailReviewKey(p);
-  html += `<select class="ttail-select ttail-review ${_tailReviewCls(rk)}"`
-    + ` data-code="${_escape(code)}" onchange="onTailReviewChange(this)" title="レビュー依頼紙同梱(卒業予定 / ずっと戦う)">`;
-  for (const o of TTAIL_REVIEW_OPTS) {
-    html += `<option value="${_escape(o.key)}"${rk === o.key ? ' selected' : ''}>${_escape(o.key ? o.label : 'レビュー依頼紙: 未設定')}</option>`;
-  }
-  html += `</select>`;
-  const wk = (p && typeof p.tailWork === 'string') ? p.tailWork : '';
-  html += `<select class="ttail-select ttail-work ${_tailWorkCls(wk)}"`
-    + ` data-code="${_escape(code)}" onchange="onTailWorkChange(this)" title="タイトル末尾の対応状況">`;
-  for (const o of TTAIL_WORK_OPTS) {
-    html += `<option value="${_escape(o.key)}"${wk === o.key ? ' selected' : ''}>${_escape(o.label)}</option>`;
-  }
-  html += `</select>`;
+  // v8.54: 対応(tailWork)はなくした(データは残す)。レビュー依頼紙は 並び順のマークの下へ移した
   return html;
 }
 
@@ -13674,7 +13667,7 @@ async function init() {
     _shopUrlWarn = '';
     setTimeout(function () { _showToast(_w, 'error'); }, 300);
   }
-  console.log('[reviewcheck] v8.53 initialized / shop=' + _getCurrentShopId());
+  console.log('[reviewcheck] v8.54 initialized / shop=' + _getCurrentShopId());
 }
 
 // v7.87: rankingDateTime(ランキング欄の「日時」)を廃止。
