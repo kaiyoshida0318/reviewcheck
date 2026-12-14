@@ -800,6 +800,12 @@ body.bulk-edit-mode .col-name .product-copy-btn { pointer-events: auto; }
 .product-detail-btn { display: flex; align-items: center; gap: 4px; margin-top: 4px; padding: 4px 10px; font-size: 11px; font-weight: 600; font-family: inherit; color: var(--text2); background: var(--surface); border: 1px solid var(--border2); border-radius: var(--radius-sm); cursor: pointer; transition: all 0.1s; white-space: nowrap; }
 .product-detail-btn:hover { background: #6a1b9a; color: #fff; border-color: #6a1b9a; }
 body.bulk-edit-mode .col-name .product-detail-btn { pointer-events: auto; }
+/* v8.62: 商品名の下「🔍 上記キーワードで検索」(楽天の検索結果を開く)。詳細は商品番号の下へ移した */
+.product-search-btn { display: flex; align-items: center; gap: 4px; padding: 4px 10px; font-size: 11px; font-weight: 600; font-family: inherit; color: var(--text2); background: var(--surface); border: 1px solid var(--border2); border-radius: var(--radius-sm); cursor: pointer; transition: all 0.1s; white-space: nowrap; }
+.product-search-btn:hover { background: #bf0000; color: #fff; border-color: #bf0000; }
+.name-btn-rows .product-search-btn { display: flex; width: 100%; min-width: 0; margin-top: 0; box-sizing: border-box; justify-content: center; padding: 4px 6px; overflow: hidden; text-overflow: ellipsis; }
+body.bulk-edit-mode .col-name .product-search-btn, body.bulk-edit-mode .col-bangou .product-detail-btn { pointer-events: auto; }
+.col-bangou .name-btn-rows { margin-top: 6px; }
 /* v7.87: 商品詳細モーダルに追加した「紐づく情報すべて」ブロック */
 .edit-sub-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0 12px; }
 .edit-ro-list { display: grid; grid-template-columns: auto 1fr; gap: 5px 10px; font-size: 11px; align-items: baseline; margin: 0; }
@@ -1665,7 +1671,7 @@ body.resize-mode .col-align-btns { display: flex; }
       </div>
     </div>
     <!-- v8.13: バージョンはショップ切替のすぐ右に置く(右側が混むため) -->
-    <span class="build-date">v8.61</span>
+    <span class="build-date">v8.62</span>
   </div>
 
   <div class="header-right">
@@ -5855,13 +5861,13 @@ function _renderTableRow(code) {
     const typeCls = _rdSelCls('type', vType, 'pending');   // v7.87: 定義データから
     const vKind = p.rankingKind || 'not_needed';   // v7.87: ランキングタイプ。未設定は「不要」
     const kindCls = _rdSelCls('kind', vKind, 'not_needed');   // v7.87: 定義データから
-    cellItemNumber = `<input type="text" class="bulk-edit-input" data-code="${_escape(code)}" data-field="itemNumber" value="${_escape(vItemNumber)}" onchange="onBulkEditChange(this)" placeholder="—">`;
+    cellItemNumber = `<div class="bangou-main"><input type="text" class="bulk-edit-input" data-code="${_escape(code)}" data-field="itemNumber" value="${_escape(vItemNumber)}" onchange="onBulkEditChange(this)" placeholder="—"></div>
+      <div class="name-btn-rows"><button type="button" class="product-detail-btn" onclick="openProductEditModal('${_escape(code)}')" title="この商品の全情報を詳細モーダルで開く(削除もここから)">✎ 詳細</button></div>`;   // v8.62: 商品番号の下に 詳細
     // v6.26: 一括編集モードでも商品名下に「商品ページを開く」ボタン
     cellName       = `<input type="text" class="bulk-edit-input" data-code="${_escape(code)}" data-field="name" value="${_escape(vName)}" onchange="onBulkEditChange(this)" placeholder="—">
       <div class="name-btn-rows">
+        <button type="button" class="product-search-btn" onclick="openRakutenSearch(this, '${_escape(code)}')" title="上の商品名(キーワード)で楽天を検索したページを新しいタブで開く">🔍 上記キーワードで検索</button>
         <a class="product-link-btn" href="${_escape(itemUrl)}" target="_blank" rel="noopener" title="楽天の商品ページを新規タブで開く">🛒 商品ページを開く</a>
-        <button type="button" class="product-copy-btn" data-url="${_escape(itemUrl)}" onclick="copyProductUrl(this)" title="商品URLをクリップボードにコピー">📋 商品URLをコピー</button>
-        <button type="button" class="product-detail-btn" onclick="openProductEditModal('${_escape(code)}')" title="この商品の全情報を詳細モーダルで開く(削除もここから)">✎ 詳細</button>
       </div>`;
     // v7.87: ランキングセルは 状態 + ランキングタイプ + ranking詳細 の3段(対応内容は廃止)
     cellRanking    = `<div class="bulk-ranking-cell">
@@ -5880,13 +5886,13 @@ function _renderTableRow(code) {
     if (tableMode === 'title2') cellRanking = _renderTitleTailCell(code, p);
     cellYearMonth  = `<input type="text" class="bulk-edit-input bulk-edit-yearmonth" data-code="${_escape(code)}" data-field="yearMonth" value="${_escape(vYearMonth)}" onchange="onBulkEditChange(this)" placeholder="YYYY-MM-DD" title="年月日(2025-08-07 や 2025/8/7 など)、または年月まで(2025-08)">`;
   } else {
-    cellItemNumber = itemNumberCell;
+    cellItemNumber = `<div class="bangou-main">${itemNumberCell}</div>
+      <div class="name-btn-rows"><button type="button" class="product-detail-btn" onclick="openProductEditModal('${_escape(code)}')" title="この商品の全情報を詳細モーダルで開く(削除もここから)">✎ 詳細</button></div>`;   // v8.62: 商品番号の下に 詳細
     // v6.26: 商品名リンク + 下に「商品ページを開く」ボタン
     cellName       = `<a href="${_escape(itemUrl)}" target="_blank" rel="noopener">${_escape(p.name || '(商品名未取得)')}</a>
       <div class="name-btn-rows">
+        <button type="button" class="product-search-btn" onclick="openRakutenSearch(this, '${_escape(code)}')" title="上の商品名(キーワード)で楽天を検索したページを新しいタブで開く">🔍 上記キーワードで検索</button>
         <a class="product-link-btn" href="${_escape(itemUrl)}" target="_blank" rel="noopener" title="楽天の商品ページを新規タブで開く">🛒 商品ページを開く</a>
-        <button type="button" class="product-copy-btn" data-url="${_escape(itemUrl)}" onclick="copyProductUrl(this)" title="商品URLをクリップボードにコピー">📋 商品URLをコピー</button>
-        <button type="button" class="product-detail-btn" onclick="openProductEditModal('${_escape(code)}')" title="この商品の全情報を詳細モーダルで開く(削除もここから)">✎ 詳細</button>
       </div>`;
     // v7.87: バッジは項目定義(rankingDefs)から生成
     const typeBadge = _rdBadge('type', p.rankingType, 'pending', 'ranking-type-badge');
@@ -8869,12 +8875,26 @@ function setOnScreenCount(code, value) {
   scheduleGitHubSave();
 }
 
+/* v8.62: 商品名(一括編集中は入力欄の今の文字)をキーワードにして、楽天の検索結果を新しいタブで開く */
+function _rakutenSearchUrl(kw) {
+  const q = String(kw || '').replace(/[\s\u3000]+/g, ' ').trim();
+  return q ? 'https://search.rakuten.co.jp/search/mall/' + encodeURIComponent(q) + '/' : '';
+}
+function openRakutenSearch(btn, code) {
+  const cell = btn && btn.closest ? btn.closest('td') : null;
+  const input = cell ? cell.querySelector('.bulk-edit-input[data-field="name"]') : null;
+  const kw = input ? input.value : ((productCache[code] && productCache[code].name) || '');
+  const url = _rakutenSearchUrl(kw);
+  if (!url) { _showToast('検索するキーワード(商品名)が空です', 'error'); return; }
+  window.open(url, '_blank', 'noopener');
+}
+
 // テーブル内インライン編集
 function editItemNumberInTable(code) {
   if (!productCache[code]) return;
   const row = document.getElementById('row-' + code);
   if (!row) return;
-  const cell = row.querySelector('.col-bangou');
+  const cell = row.querySelector('.col-bangou .bangou-main') || row.querySelector('.col-bangou');   // v8.62
   if (!cell) return;
   const current = productCache[code].itemNumber || '';
   cell.innerHTML = `<input type="text" class="table-item-number-input" id="trnum-input-${_escape(code)}" value="${_escape(current)}" placeholder="例: ih-22-04-set1">`;
@@ -8895,7 +8915,8 @@ function editItemNumberInTable(code) {
 function saveItemNumberInTable(code) {
   if (!productCache[code]) return;
   const input = document.getElementById('trnum-input-' + code);
-  if (!input) return;
+  if (!input || input.dataset.saving) return;   // v8.62: Enter で保存 → 描き直しの途中の blur で二重に保存しない
+  input.dataset.saving = '1';
   const value = input.value.trim();
   productCache[code].itemNumber = value || null;
   _touchUpdatedAt(code);
