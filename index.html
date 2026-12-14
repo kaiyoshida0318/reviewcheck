@@ -1064,6 +1064,21 @@ body.mode-titleish .product-table .col-ranking {
 .curtitle-copy:hover { background: #1976d2; color: #fff; border-color: #1976d2; }
 .curtitle-copy.copied { background: #2e7d32; color: #fff; border-color: #2e7d32; }
 .curtitle-empty { font-size: 11px; color: var(--text3); }
+/* v8.47: タイトル末尾変更の見出しの「❓ 説明」と、その説明モーダル */
+.ttail-head-line { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+.ttail-help-btn { display: inline-flex; align-items: center; margin-left: 4px; padding: 1px 7px; font-size: 10px; font-weight: 700; color: #1565c0; background: #e3f2fd; border: 1px solid rgba(21,101,192,0.35); border-radius: 10px; cursor: pointer; white-space: nowrap; }
+.ttail-help-btn:hover { color: #fff; background: #1565c0; border-color: #1565c0; }
+.tleg-sec { margin-top: 14px; }
+.tleg-sec:first-of-type { margin-top: 6px; }
+.tleg-sec h4 { margin: 0 0 6px; font-size: 13px; display: flex; align-items: baseline; gap: 8px; }
+.tleg-sec h4 .tleg-slot { font-size: 10px; font-weight: 600; color: var(--text3); }
+.tleg-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+.tleg-table td { padding: 5px 8px; border-bottom: 1px solid var(--border); vertical-align: top; }
+.tleg-table td.tleg-code { width: 120px; font-family: 'DM Mono', monospace; font-weight: 700; color: #0d47a1; white-space: nowrap; }
+.tleg-note { margin-top: 12px; padding: 8px 10px; font-size: 11px; color: var(--text2); background: var(--surface2); border-radius: var(--radius-sm); line-height: 1.6; }
+/* v8.46: 現在のタイトルの文の最後に付ける、小さな「🛒開く」(商品名の列の「商品ページを開く」と同じ行き先) */
+.curtitle-open { display: inline-block; margin-left: 5px; padding: 0 5px; font-size: 9.5px; font-weight: 600; line-height: 15px; color: var(--text3); background: var(--surface); border: 1px solid var(--border2); border-radius: 8px; text-decoration: none; white-space: nowrap; vertical-align: 1px; pointer-events: auto; }
+.curtitle-open:hover { color: #fff; background: #bf0000; border-color: #bf0000; }
 .curtitle-note { display: block; margin-top: 2px; font-size: 9px; color: var(--border2); }
 /* v7.88: ランキング欄の「伝令ちゃんを開く」リンク。見た目は商品名の下の
    「🛒 商品ページを開く」(.product-link-btn)に合わせる。行の頭から始めたいので
@@ -1238,6 +1253,27 @@ body.mode-rankish .product-table .table-img-cell img { object-fit: cover; }
 .view-toggle-btn.has-alert .mode-badge { display: inline-flex; align-items: center; justify-content: center; min-width: 18px; height: 16px; padding: 0 5px; margin-left: 3px; font-family: 'DM Mono', monospace; font-size: 10px; font-weight: 700; line-height: 1; color: #fff; background: #bf0000; border-radius: 8px; }
 /* 選択中はさらに強く(白地 + 濃い枠)。今どこを見ているかは分かるままにする */
 .view-toggle-btn.has-alert.active { background: var(--surface); color: #bf0000; border-color: #bf0000; box-shadow: 0 0 0 2px rgba(191,0,0,0.22), 0 1px 2px rgba(0,0,0,0.08); }
+/* v8.45: 上部の画面切り替え(1枚目用〜基本)で、どれを選んでいるかを一目で分かるように。
+   ・選択中 = 濃い色で塗りつぶし＋白い太字＋下に▼
+   ・マウスを乗せたもの = 薄い灰色で浮かせる
+   ・赤い丸(要対応の件数)があるボタンは、ボタン全体を赤くせず丸だけで知らせる(選択中と見間違えないように) */
+#modeToggleRanking, #modeToggleRenew, #modeToggleDiff, #modeToggleThird, #modeToggleTitle, #modeToggleTitle2, #modeToggleBasic { position: relative; white-space: nowrap; flex-shrink: 0; }   /* 文字を2行に折り返さない */
+#modeToggleRanking.has-alert, #modeToggleRenew.has-alert, #modeToggleDiff.has-alert, #modeToggleThird.has-alert,
+#modeToggleTitle.has-alert, #modeToggleTitle2.has-alert, #modeToggleBasic.has-alert { background: none; border-color: transparent; box-shadow: none; color: var(--text2); font-weight: 400; }
+#modeToggleRanking:hover, #modeToggleRenew:hover, #modeToggleDiff:hover, #modeToggleThird:hover,
+#modeToggleTitle:hover, #modeToggleTitle2:hover, #modeToggleBasic:hover { background: #e6e3db; border-color: #cfcac0; color: var(--text); box-shadow: 0 1px 3px rgba(0,0,0,0.12); transform: translateY(-1px); }
+#modeToggleRanking.active, #modeToggleRenew.active, #modeToggleDiff.active, #modeToggleThird.active,
+#modeToggleTitle.active, #modeToggleTitle2.active, #modeToggleBasic.active {
+  background: #2b2a27; border-color: #2b2a27; color: #fff; font-weight: 700;
+  box-shadow: 0 2px 6px rgba(0,0,0,0.28); transform: none; cursor: default;
+}
+#modeToggleRanking.active::after, #modeToggleRenew.active::after, #modeToggleDiff.active::after, #modeToggleThird.active::after,
+#modeToggleTitle.active::after, #modeToggleTitle2.active::after, #modeToggleBasic.active::after {
+  content: ''; position: absolute; left: 50%; bottom: -7px; transform: translateX(-50%);
+  border-left: 6px solid transparent; border-right: 6px solid transparent; border-top: 6px solid #2b2a27;
+}
+#modeToggleRanking.active .mode-badge, #modeToggleRenew.active .mode-badge, #modeToggleDiff.active .mode-badge, #modeToggleThird.active .mode-badge,
+#modeToggleTitle.active .mode-badge, #modeToggleTitle2.active .mode-badge, #modeToggleBasic.active .mode-badge { box-shadow: 0 0 0 1.5px #fff; }
 
 /* ── Image strip ── */
 .image-strip { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
@@ -1588,7 +1624,7 @@ body.resize-mode .col-align-btns { display: flex; }
       </div>
     </div>
     <!-- v8.13: バージョンはショップ切替のすぐ右に置く(右側が混むため) -->
-    <span class="build-date">v8.44</span>
+    <span class="build-date">v8.47</span>
   </div>
 
   <div class="header-right">
@@ -1805,7 +1841,7 @@ body.resize-mode .col-align-btns { display: flex; }
               </th>
               <!-- v8.44: タイトル末尾用だけで出す 現在のタイトル(タイトル末尾変更の左)。並べ替えは currentTitle と同じ -->
               <th class="col-curtitle-t2 sortable" onclick="setSortKey('currentTitle')" id="sortHeader-currentTitleT2" title="楽天側の現在のタイトル。クリックで並べ替え">現在のタイトル <span class="sort-indicator" id="sortInd-currentTitleT2"></span></th>
-              <th class="col-ranking sortable" onclick="onRankingHeadClick()" id="sortHeader-ranking" title="クリックで並べ替え"><span class="hdr-ranking">ランキング（1枚目変更） <span class="sort-indicator" id="sortInd-ranking"></span></span><span class="hdr-tail">タイトル末尾変更
+              <th class="col-ranking sortable" onclick="onRankingHeadClick()" id="sortHeader-ranking" title="クリックで並べ替え"><span class="hdr-ranking">ランキング（1枚目変更） <span class="sort-indicator" id="sortInd-ranking"></span></span><span class="hdr-tail"><span class="ttail-head-line"><span>タイトル末尾変更</span><!-- v8.47: 型番の意味をまとめたモーダル。並べ替えボタンの段は幅いっぱいなので、1段上の右端(配送法の真上)に置く --><span class="ttail-help-btn" id="ttailHelpBtn" onclick="event.stopPropagation();openTailLegend()" title="型番の意味(プレゼント内容・配送法など)を見る">❓ 説明</span></span>
                 <span class="ttail-sort-buttons">
                   <span class="review-sort-btn" onclick="event.stopPropagation();setSortKey('tailA')" id="sortBtn-tailA" title="RPR系で並べ替え">RPR<span class="sort-indicator" id="sortInd-tailA"></span></span>
                   <span class="review-sort-btn" onclick="event.stopPropagation();setSortKey('tailB')" id="sortBtn-tailB" title="プレ内容(RP1〜RP7)で並べ替え">プレ内容<span class="sort-indicator" id="sortInd-tailB"></span></span>
@@ -1937,6 +1973,17 @@ body.resize-mode .col-align-btns { display: flex; }
     </div>
     <div class="modal-actions" style="margin-top:16px">
       <button class="modal-btn save" onclick="closeImgSelectHelp()">閉じる</button>
+    </div>
+  </div>
+</div>
+
+<!-- v8.47: タイトル末尾の型番の意味(中身は TTAIL_LEGEND から描く) -->
+<div class="modal-overlay" id="tailLegendModal" onclick="if(event.target===this)closeTailLegend()">
+  <div class="modal" style="max-width:560px">
+    <h3 style="margin-top:0">❓ タイトル末尾の型番の意味</h3>
+    <div id="tailLegendBody"></div>
+    <div class="modal-actions" style="margin-top:16px">
+      <button class="modal-btn save" onclick="closeTailLegend()">閉じる</button>
     </div>
   </div>
 </div>
@@ -8028,6 +8075,46 @@ function onTailCodeChange(input) {
  *   取り出した末尾(型番)を大きく出して、そのままコピーできるようにする。
  *   下に冠のドロップダウンを置くのは他のタイトルモードと同じ。
  */
+/*
+ * v8.47: 型番の意味。タイトル末尾変更の見出しの「❓ 説明」で開くモーダルに出す。
+ *   増やす・直すときはこの表だけ触ればよい(欄の振り分け条件は TTAIL_SLOTS 側)。
+ */
+const TTAIL_LEGEND = [
+  { title: 'RPR', slot: 'RP＋英字', rows: [
+    ['RPR', 'レビュープレゼントあり'],
+  ]},
+  { title: 'プレ内容', slot: 'RP＋数字', rows: [
+    ['RP1', '薄い耐震マット'],
+    ['RP2', '厚い耐震マット'],
+    ['RP3', '爪ヤスリ'],
+    ['RP4', '3wayピック'],
+    ['RP5', '3Dアイマスク'],
+    ['RP6', '小型ツボ押し'],
+    ['RP7', 'シリコンサポーター'],
+  ]},
+  { title: 'マニュアル', slot: 'ハイフンで始まる語', rows: [
+    ['-MN-', 'マニュアル'],
+  ]},
+  { title: '配送法', slot: 'TAK・PK・NP で始まる語', rows: [
+    ['TAK…', '宅急便'],
+    ['PK…（PKT2 など）', 'パケット'],
+    ['NP…', 'ネコポス'],
+  ]},
+];
+function openTailLegend() {
+  const body = document.getElementById('tailLegendBody');
+  if (body) {
+    body.innerHTML = TTAIL_LEGEND.map(sec =>
+      `<div class="tleg-sec"><h4>${_escape(sec.title)}<span class="tleg-slot">${_escape(sec.slot)}</span></h4>`
+      + `<table class="tleg-table">${sec.rows.map(([c, m]) => `<tr><td class="tleg-code">${_escape(c)}</td><td>${_escape(m)}</td></tr>`).join('')}</table></div>`
+    ).join('')
+      + `<div class="tleg-note">現在のタイトルの<strong>一番うしろ</strong>に、スペース区切りで付いている型番を読み取って、左の欄から順に（RPR → プレ内容 → マニュアル → 配送法）振り分けています。<br>例：「…収納ケース RPR RP3 -MN- PKT2」</div>`;
+  }
+  document.getElementById('tailLegendModal').classList.add('open');
+}
+function closeTailLegend() {
+  document.getElementById('tailLegendModal').classList.remove('open');
+}
 function _renderTitleTailCell(code, p) {
   const api = (p && p.apiTitle) || '';
   let html = '<div class="ttail-inputs">';
@@ -8080,7 +8167,10 @@ function _renderCurrentTitleCell(code, p) {
   const api = (p && p.apiTitle) || '';
   if (!api) return `<span class="curtitle-empty">—<span class="curtitle-note">次回の商品データ取得で入ります</span></span>`;
   const same = String(api) === String(p.name || '');
-  return `<div class="curtitle ${same ? 'is-same' : 'is-diff'}" title="${_escape(api)}">${_escape(api)}</div>`
+  // v8.46: 文の最後に小さく商品ページへのリンク(商品名の列のボタンと同じURL)
+  const url = (p && p.itemUrl) || `https://item.rakuten.co.jp/${_getCurrentShop()?.shopCode}/${code}/`;
+  const open = `<a class="curtitle-open" href="${_escape(url)}" target="_blank" rel="noopener" title="楽天の商品ページを新規タブで開く">🛒開く</a>`;
+  return `<div class="curtitle ${same ? 'is-same' : 'is-diff'}" title="${_escape(api)}">${_escape(api)}${open}</div>`
     + `<div class="curtitle-foot">`
     + `<span class="curtitle-badge">${same ? '一致' : '商品名と違う'}</span>`
     + `<button type="button" class="curtitle-copy" data-t="${_escape(api)}" onclick="copyCurrentTitle(this)" title="このタイトルをクリップボードにコピー">📋 コピー</button>`
@@ -13483,7 +13573,7 @@ async function init() {
     _shopUrlWarn = '';
     setTimeout(function () { _showToast(_w, 'error'); }, 300);
   }
-  console.log('[reviewcheck] v8.44 initialized / shop=' + _getCurrentShopId());
+  console.log('[reviewcheck] v8.47 initialized / shop=' + _getCurrentShopId());
 }
 
 // v7.87: rankingDateTime(ランキング欄の「日時」)を廃止。
