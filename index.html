@@ -986,6 +986,11 @@ body.mode-title2 .tail-work-row,
 body.mode-title2 .tail-code-row,
 body.mode-title2 .tail-copy-row { display: flex; flex-basis: 100%; align-items: center; gap: 6px; flex-wrap: wrap; row-gap: 6px; }
 /* v8.00: 型番の行はボタンが多いので、3つのかたまりに小さな見出しを付けて区切る */
+/* v8.60: 他「なし」。1件でもあれば赤く目立たせる */
+.tsf-btn.tc-none-btn { color: var(--text3); }
+.tsf-btn.tc-none-btn.is-alert { color: #fff; background: #d32f2f; border-color: #b71c1c; font-weight: 800; box-shadow: 0 0 0 2px rgba(211,47,47,0.25); }
+.tsf-btn.tc-none-btn.is-alert .tsf-count { color: #fff; }
+.tsf-btn.tc-none-btn.is-alert.active { background: #8e0000; border-color: #8e0000; }
 .tcf-none { display: inline-flex; align-items: center; padding: 0 4px; font-size: 11px; color: var(--text3); }   /* v8.50: 他 が無いとき */
 .tcf-group-label { display: inline-flex; align-items: center; margin-left: 6px; padding-left: 8px; border-left: 2px solid var(--border2); font-size: 10px; font-weight: 700; color: var(--text3); white-space: nowrap; }
 .tcf-group-label:first-of-type { margin-left: 0; padding-left: 0; border-left: 0; }
@@ -1090,7 +1095,7 @@ body.mode-titleish .product-table .col-ranking {
 .curtitle-copy.copied { background: #2e7d32; color: #fff; border-color: #2e7d32; }
 .curtitle-empty { font-size: 11px; color: var(--text3); }
 /* v8.47: タイトル末尾変更の見出しの「❓ 説明」と、その説明モーダル */
-/* v8.48: 「❓ 説明」は上部の「🏷 型番:」の行の一番うしろ(配送法の NP の右)に置く */
+/* v8.48: 「❓ 説明」は上部の「🏷 型番:」の行の一番うしろに置く */
 .ttail-help-btn { display: inline-flex; align-items: center; flex-shrink: 0; margin-left: 6px; padding: 1px 7px; font-size: 10px; font-weight: 700; color: #1565c0; background: #e3f2fd; border: 1px solid rgba(21,101,192,0.35); border-radius: 10px; cursor: pointer; white-space: nowrap; }
 .ttail-help-btn:hover { color: #fff; background: #1565c0; border-color: #1565c0; }
 .tleg-sec { margin-top: 14px; }
@@ -1660,7 +1665,7 @@ body.resize-mode .col-align-btns { display: flex; }
       </div>
     </div>
     <!-- v8.13: バージョンはショップ切替のすぐ右に置く(右側が混むため) -->
-    <span class="build-date">v8.59</span>
+    <span class="build-date">v8.60</span>
   </div>
 
   <div class="header-right">
@@ -1882,7 +1887,6 @@ body.resize-mode .col-align-btns { display: flex; }
                   <span class="review-sort-btn" onclick="event.stopPropagation();setSortKey('tailA')" id="sortBtn-tailA" title="RPR系で並べ替え">RPR<span class="sort-indicator" id="sortInd-tailA"></span></span>
                   <span class="review-sort-btn" onclick="event.stopPropagation();setSortKey('tailB')" id="sortBtn-tailB" title="プレ内容(RP1〜RP7)で並べ替え">プレ内容<span class="sort-indicator" id="sortInd-tailB"></span></span>
                   <span class="review-sort-btn" onclick="event.stopPropagation();setSortKey('tailM')" id="sortBtn-tailM" title="マニュアル(-MN- など)で並べ替え">マニュアル<span class="sort-indicator" id="sortInd-tailM"></span></span>
-                  <span class="review-sort-btn" onclick="event.stopPropagation();setSortKey('tailC')" id="sortBtn-tailC" title="配送法(TAK・PKT・NP系)で並べ替え">配送法<span class="sort-indicator" id="sortInd-tailC"></span></span>
                 </span></span></th>
               <!-- v8.07: ランキング伝令ちゃん側の状態(1枚目用モードでのみ表示) -->
               <th class="col-denrei sortable" onclick="setSortKey('denrei')" id="sortHeader-denrei" title="ランキング伝令ちゃん側のステータス。クリックで並べ替え">伝令ちゃん <span class="sort-indicator" id="sortInd-denrei"></span></th>
@@ -2029,8 +2033,8 @@ body.resize-mode .col-align-btns { display: flex; }
   <div class="modal" style="max-width:720px">
     <h3 style="margin-top:0">👁 タイトルの見た目確認</h3>
     <p style="font-size:12px;color:var(--text2);margin-top:-4px;margin-bottom:14px">
-      現在のタイトルから<strong>末尾の型番（配送法もふくむ）を取りのぞき</strong>、そのうしろに
-      <strong>タイトル末尾変更の欄（配送法以外）</strong>をつなぎ直したものが「変更後」です。
+      現在のタイトルから<strong>末尾の型番（他もふくむ）を取りのぞき</strong>、そのうしろに
+      <strong>タイトル末尾変更の欄（RPR・プレ内容・マニュアル）</strong>をつなぎ直したものが「変更後」です。
     </p>
     <div id="tailPreviewBody"></div>
     <div class="modal-actions" style="margin-top:16px">
@@ -4792,7 +4796,7 @@ function _updateSortIndicators() {
     btn.classList.toggle('sort-active', on);
     ind.textContent = on ? (currentSortDir === 'asc' ? '▲' : '▼') : '⇅';
   });
-  ['review', 'reviewAvg', 'tailA', 'tailB', 'tailM', 'tailC'].forEach(k => {
+  ['review', 'reviewAvg', 'tailA', 'tailB', 'tailM'].forEach(k => {   // v8.60: tailC(配送法)はなくした
     const btn = document.getElementById('sortBtn-' + k);
     const ind = document.getElementById('sortInd-' + k);
     if (!btn || !ind) return;
@@ -5214,7 +5218,6 @@ const TTAIL_CODE_FILTERS = [
   { slot: 'b', label: 'プレ内容', mode: 'exact',  items: ['RP1', 'RP2', 'RP3', 'RP4', 'RP5', 'RP6', 'RP7'] },
   // v8.01: マニュアル。どんな値が来るか決め打ちできないのでデータから作る
   { slot: 'm', label: 'マニュアル', mode: 'auto', items: [] },
-  { slot: 'c', label: '配送法',   mode: 'prefix', items: ['TAK', 'PKT', 'NP'] },
   // v8.50: 他。タイトル末尾の型番のうち、上のどの欄にも当てはまらないもの(NRV など)。データから作る
   { slot: 'x', label: '他',       mode: 'other',  items: [] },
 ];
@@ -5270,6 +5273,7 @@ function _tailOtherCodes(p) {
   return _titleTailList(p && p.apiTitle).filter(t => !TTAIL_SLOTS.some(sl => sl.test(t)));
 }
 function _tailCodeHit(p, slot, k) {
+  if (slot === 'x' && k === '__none__') return _tailOtherCodes(p).length === 0;   // v8.60: 他が1つも無い
   if (slot === 'x') return _tailOtherCodes(p).indexOf(k) >= 0;   // v8.50
   const v = _tailSlotValue(p, slot);
   if (!v) return false;
@@ -5312,8 +5316,16 @@ function _renderTailCodeRow(codes) {
   html += `<button type="button" class="tsf-btn${anyOn ? '' : ' active'}" onclick="clearTailCodeFilter()" title="型番の絞り込みをすべて解除">全体 <span class="tsf-count">(${list.length})</span></button>`;
   for (const g of TTAIL_CODE_FILTERS) {
     const items = (g.mode === 'auto' || g.mode === 'other') ? (autoLists[g.slot] || []) : g.items;
-    html += `<span class="tcf-group-label"${g.slot === 'x' ? ' title="RPR・プレ内容・マニュアル・配送法のどれにも当てはまらない型番(NRV など)"' : ''}>${_escape(g.label)}</span>`;
-    if (g.slot === 'x' && !items.length) html += `<span class="tcf-none">なし</span>`;   // v8.50
+    html += `<span class="tcf-group-label"${g.slot === 'x' ? ' title="RPR・プレ内容・マニュアルのどれにも当てはまらない型番(TAK・PKT・NP・NRV など)"' : ''}>${_escape(g.label)}</span>`;
+    if (g.slot === 'x') {
+      // v8.60: 他の型番が1つも付いていない商品。いつも出し、1件でもあれば赤く目立たせる
+      let nn = 0;
+      for (const c of list) if (_tailCodeHit(productCache[c], 'x', '__none__')) nn++;
+      const onN = currentTailCodeFilter.x === '__none__';
+      html += `<button type="button" class="tsf-btn tc-btn tc-none-btn${nn > 0 ? ' is-alert' : ''}${onN ? ' active' : ''}"`
+        + ` onclick="setTailCodeFilter('x','__none__')" title="他の型番(TAK・PKT・NP・NRV など)が1つも付いていない商品だけ表示(もう一度押すと解除)">`
+        + `${nn > 0 ? '⚠ ' : ''}なし <span class="tsf-count">(${nn})</span></button>`;
+    }
     for (const k of items) {
       let n = 0;
       for (const c of list) if (_tailCodeHit(productCache[c], g.slot, k)) n++;
@@ -8040,8 +8052,7 @@ const TTAIL_SLOTS = [
   { key: 'b', label: 'プレ内容', ph: 'RP1',   hint: 'RP1〜RP7 など(RP+数字)', test: t => /^RP[0-9]+$/.test(t) },
   // v8.01: マニュアル。-MN- のように前がハイフンで始まる語をここへ入れる
   { key: 'm', label: 'マニュアル', ph: '-MN-', hint: '-MN- などハイフンで始まる語', test: t => /^-/.test(t) },
-  // v8.04: 配送法。TAK・PKT・NP で始まる語。コピー(上部をコピー)からは外す
-  { key: 'c', label: '配送法',   ph: 'PKT2',  hint: 'TAK・PKT・NP で始まる型番', test: t => /^(TAK|PK|NP)/.test(t), noCopy: true },
+  // v8.04: 配送法(TAK・PKT・NP) → v8.60 で運用をやめたので欄をなくした。これらは「他」に入る
 ];
 // 欄の初期値(絞り込みの状態を作るのに使う)。欄を増やしてもここは直さなくてよい
 function _emptyTailCodeFilter() { const o = {}; TTAIL_SLOTS.forEach(sl => { o[sl.key] = null; }); o.x = null; return o; }   // v8.50: x = 他
@@ -8228,14 +8239,10 @@ const TTAIL_LEGEND = [
   { title: 'マニュアル', slot: 'ハイフンで始まる語', rows: [
     ['-MN-', 'マニュアル'],
   ]},
-  { title: '配送法', slot: 'TAK・PK・NP で始まる語', rows: [
-    ['TAK…', '宅急便'],
-    ['PK…（PKT2 など）', 'パケット'],
-    ['NP…', 'ネコポス'],
-  ]},
-  // v8.50
+  // v8.50 / v8.60: 配送法(TAK・PKT・NP)は運用をやめたので「他」に入る
   { title: '他', slot: '上のどれにも当てはまらない型番', rows: [
-    ['NRV など', '上の4つ以外の型番。「🏷 型番:」の行の「他」に、見つかったものが出る'],
+    ['TAK・PKT・NP・NRV など', '上の3つ以外の型番。「🏷 型番:」の行の「他」に、見つかったものが出る'],
+    ['なし', '他の型番が1つも付いていない商品。1件でもあれば赤く表示'],
   ]},
 ];
 function openTailLegend() {
@@ -8245,7 +8252,7 @@ function openTailLegend() {
       `<div class="tleg-sec"><h4>${_escape(sec.title)}<span class="tleg-slot">${_escape(sec.slot)}</span></h4>`
       + `<table class="tleg-table">${sec.rows.map(([c, m]) => `<tr><td class="tleg-code">${_escape(c)}</td><td>${_escape(m)}</td></tr>`).join('')}</table></div>`
     ).join('')
-      + `<div class="tleg-note">現在のタイトルの<strong>一番うしろ</strong>に、スペース区切りで付いている型番を読み取って、左の欄から順に（RPR → プレ内容 → マニュアル → 配送法）振り分けています。<br>例：「…収納ケース RPR RP3 -MN- PKT2」</div>`;
+      + `<div class="tleg-note">現在のタイトルの<strong>一番うしろ</strong>に、スペース区切りで付いている型番を読み取って、左の欄から順に（RPR → プレ内容 → マニュアル）振り分けています。それ以外の型番は「他」です。<br>例：「…収納ケース RPR RP3 -MN- PKT2」→ RPR / RP3 / -MN- と、他に PKT2</div>`;
   }
   document.getElementById('tailLegendModal').classList.add('open');
 }
@@ -13713,7 +13720,7 @@ async function init() {
     _shopUrlWarn = '';
     setTimeout(function () { _showToast(_w, 'error'); }, 300);
   }
-  console.log('[reviewcheck] v8.59 initialized / shop=' + _getCurrentShopId());
+  console.log('[reviewcheck] v8.60 initialized / shop=' + _getCurrentShopId());
 }
 
 // v7.87: rankingDateTime(ランキング欄の「日時」)を廃止。
