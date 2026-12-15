@@ -974,6 +974,10 @@ body.bulk-edit-mode .col-name a { pointer-events: none; color: var(--text); text
 
 /* v7.87: 「表示中」は常に右端 */
 .toolbar-stat-group { margin-left: auto; }
+/* v8.68: タイトル末尾用は「表示中」をレビュー依頼紙同梱の行の右に並べ、1行ぶんの余白を詰める
+   (レビュー依頼紙の行が残りの幅を使い、中で折り返す。表示中は下の行(説明の行)にそろえる) */
+body.mode-title2 #tailReviewRow { flex: 1 1 0; min-width: 0; }
+body.mode-title2 .toolbar-stat-group { align-self: flex-end; margin-bottom: 1px; }
 /* v7.87: タイトル修正用の2行は、状態・ランキングタイプと同じく左端から1行ずつ使う */
 .title-filter-row { display: none; gap: 6px; flex-wrap: wrap; row-gap: 6px; }
 body.mode-titleish .title-filter-row { display: flex; flex-basis: 100%; align-items: center; }
@@ -1032,9 +1036,6 @@ body.mode-title2 #rankingKindFilterGroup { display: none !important; }
 .tsf-btn.tr-reached.has-hit { background: #fff3e0; }
 .tsf-btn.tr-reached.active { background: #e65100; border-color: #e65100; color: #fff; }
 /* v8.66: adcheck の撤退予定 */
-.tsf-btn.tr-withdraw { color: #b71c1c; border-color: rgba(183,28,28,0.45); font-weight: 700; }
-.tsf-btn.tr-withdraw.active { background: #b71c1c; border-color: #b71c1c; color: #fff; }
-.tsf-btn.tr-withdraw.is-error { opacity: 0.6; border-style: dashed; }
 .ttail-withdraw { margin-top: 4px; padding: 2px 6px; font-size: 10px; font-weight: 700; text-align: center; color: #b71c1c; background: #ffebee; border: 1px solid rgba(183,28,28,0.3); border-radius: var(--radius-sm); }
 .tsf-btn.tw-wip.active { background: #e65100; border-color: #e65100; color: #fff; }
 .tsf-btn { display: inline-flex; align-items: center; gap: 4px; padding: 4px 10px; font-family: inherit; font-size: 11px; font-weight: 600; color: var(--text2); background: var(--surface); border: 1px solid var(--border2); border-radius: var(--radius-sm); cursor: pointer; white-space: nowrap; transition: all 0.12s; }
@@ -1694,7 +1695,7 @@ body.resize-mode .col-align-btns { display: flex; }
       </div>
     </div>
     <!-- v8.13: バージョンはショップ切替のすぐ右に置く(右側が混むため) -->
-    <span class="build-date">v8.67</span>
+    <span class="build-date">v8.69</span>
   </div>
 
   <div class="header-right">
@@ -5230,10 +5231,17 @@ function _passesTailReviewFilter(p) {
   const sel = _tailReviewSel();
   if (sel === null) return true;
   if (sel === 'reached') return _tailReviewReached(p);   // v8.64
-  if (sel === 'withdraw') return _isAdWithdraw(p);       // v8.66: adcheck の撤退予定
-  if (TTAIL_REVIEW_PICKED.indexOf(sel) >= 0) return _tailReviewKey(p) === sel;
+  if (sel === 'all') return _isRprProduct(p);
+  // v8.69: adcheck の撤退予定は、卒業済にするまで 件数到達 にだけ出す(未設定・ずっと戦う・卒業予定 には出さない)
+  const ek = _tailReviewEffKey(p);
+  if (TTAIL_REVIEW_PICKED.indexOf(sel) >= 0) return ek === sel;
   if (!_isRprProduct(p)) return false;
-  return sel === 'all' || _tailReviewKey(p) === sel;
+  return ek === sel;
+}
+// v8.69: 絞り込み・件数で使う区分。撤退予定(卒業済でない)は '__withdraw__' にして、件数到達 だけに入れる
+function _tailReviewEffKey(p) {
+  const rk = _tailReviewKey(p);
+  return (rk !== 'done' && _isAdWithdraw(p)) ? '__withdraw__' : rk;
 }
 function _tailReviewKey(p) {
   const v = (p && typeof p.tailReview === 'string') ? p.tailReview : '';
@@ -5424,9 +5432,9 @@ function _renderTailFilterRows(codes) {
     // v8.53 / v8.56: 未設定・RPR全体 は RPR の商品だけ。v8.64: 卒業予定・ずっと戦う は選んだ商品すべて
     { const rk = _tailReviewKey(p), rpr = _isRprProduct(p);
       if (rpr) rprTotal++;
-      if (rk ? true : rpr) rc[rk] = (rc[rk] || 0) + 1;
-      if (_tailReviewReached(p)) rc.__reached = (rc.__reached || 0) + 1;   // v8.64
-      if (_isAdWithdraw(p)) rc.__withdraw = (rc.__withdraw || 0) + 1; }   // v8.66
+      const ek = _tailReviewEffKey(p);   // v8.69: 撤退予定は 未設定・ずっと戦う・卒業予定 に数えない
+      if (ek !== '__withdraw__' && (rk ? true : rpr)) rc[ek] = (rc[ek] || 0) + 1;
+      if (_tailReviewReached(p)) rc.__reached = (rc.__reached || 0) + 1; }   // v8.64
     total++;
   }
   _renderTailFilterRow('tailOrderRow', '<span class="auto-pill" title="現在のタイトルから自動で判定しています">自動抽出</span>🔢 並び順:', TTAIL_ORDER_OPTS, oc, total, currentTailOrderFilter, 'setTailOrderFilter');
@@ -5445,26 +5453,14 @@ function _renderTailReviewRow(counts, rprTotal, allTotal) {
   html += `<button type="button" class="tsf-btn tr-all${cur === 'all' ? ' active' : ''}" onclick="setTailReviewFilter('all')" title="型番が RPR の商品だけ表示(もう一度押すと 全体 に戻る)">RPR全体 <span class="tsf-count">(${rprTotal})</span></button>`;
   const nr = counts.__reached || 0;
   const reachedBtn = `<button type="button" class="tsf-btn tr-reached${nr > 0 ? ' has-hit' : ''}${cur === 'reached' ? ' active' : ''}" onclick="setTailReviewFilter('reached')"`
-    + ` title="卒業予定 で、各行の右の数字(目安の件数)にレビュー件数が届いた商品と、adcheck で撤退予定の RPR の商品(卒業済は除く)だけ表示(もう一度押すと 全体 に戻る)">🎯 卒業予定・件数到達 <span class="tsf-count">(${nr})</span></button>`;
+    + ` title="卒業予定 で、各行の右の数字(目安の件数)にレビュー件数が届いた商品と、adcheck で撤退予定の RPR の商品(卒業済にするまでここだけに出る)を表示(もう一度押すと 全体 に戻る)">🎯 卒業予定・件数到達 <span class="tsf-count">(${nr})</span></button>`;
   for (const o of TTAIL_REVIEW_OPTS) {
     if (o.key === 'done') html += reachedBtn;   // v8.65: 卒業予定 と 卒業済 のあいだ
     html += `<button type="button" class="tsf-btn ${o.cls}${cur === o.key ? ' active' : ''}" onclick="setTailReviewFilter('${_escape(o.key)}')" title="${_escape(o.key ? o.label + 'の商品だけ表示' : '型番が RPR の商品のうち、未設定のものだけ表示')}(もう一度押すと 全体 に戻る)">`
       + `${_escape(o.label)} <span class="tsf-count">(${counts[o.key] || 0})</span></button>`;
   }
-  // v8.66: adcheck の撤退予定
-  {
-    const nw = counts.__withdraw || 0;
-    const when = _adStatusAt ? new Date(_adStatusAt).toLocaleString('ja-JP', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : '';
-    const st = _adStatusState;
-    const info = st === 'ok' ? `adcheck から ${when} に読み込み`
-      : st === 'cache' ? `adcheck を読み込み中…(表示は ${when} の分)`
-      : st === 'error' ? 'adcheck を読み込めませんでした'
-      : 'adcheck を読み込み中…';
-    html += `<button type="button" class="tsf-btn tr-withdraw${cur === 'withdraw' ? ' active' : ''}${st === 'error' ? ' is-error' : ''}" onclick="setTailReviewFilter('withdraw')"`
-      + ` title="adcheck の区分が 撤退予定(撤退予定▲・撤退予定-大▲・out記入済・在庫0？)で、型番に RPR が入っている商品だけ表示。${_escape(info)}(もう一度押すと 全体 に戻る)">`
-      + `▲ 撤退予定 <span class="tsf-count">(${st === 'error' && !nw ? '—' : nw})</span></button>`;
-  }
-  html += `<span class="tr-note">※ RPR全体・未設定は型番 <strong>RPR</strong> の商品だけ。撤退予定は adcheck から RPR の商品だけ自動で入ります</span>`;
+  // v8.66 の「▲ 撤退予定」ボタンは v8.69 でなくした(撤退予定は 件数到達 にだけ出す)
+  html += `<span class="tr-note">※ RPR全体・未設定は型番 <strong>RPR</strong> の商品だけ。adcheck の撤退予定(RPR)は件数到達に入り、卒業済にするとそこへ移ります${_adStatusState === 'error' ? '（adcheck を読み込めませんでした）' : ''}</span>`;
   box.innerHTML = html;
 }
 function setTitleQuery(q) {
@@ -8489,8 +8485,8 @@ function _renderTitleTailCell(code, p) {
       + ` title="この件数に届いたら レビュー依頼紙を入れる目安(数字だけ。空にすると消える)。卒業予定 で届くと オレンジ になり、上の「🎯 卒業予定・件数到達」に出る">`
       + `</div>`;
     // v8.66: adcheck で撤退予定なら印を出す(レビューを集めなくてよい → 件数到達へ)
-    const wl = _adWithdrawLabel(p);
-    if (wl) html += `<div class="ttail-withdraw" title="adcheck の区分: ${_escape(wl)}。レビューを集めなくてよいので「🎯 卒業予定・件数到達」に入ります">▲ 撤退予定（adcheck）</div>`;
+    const wl = _adWithdrawLabel(p);   // 卒業済にしても印は残す(なぜ卒業したか分かるように)
+    if (wl) html += `<div class="ttail-withdraw" title="adcheck の区分: ${_escape(wl)}。レビューを集めなくてよいので「🎯 卒業予定・件数到達」だけに出ます。依頼紙を外したら 卒業済 にしてください">▲ 撤退予定（adcheck）</div>`;
   }
   // v8.06: コピー履歴の印 → v8.57 でなくした(コピーしたら終わり。前の履歴のデータは残す)
   // v8.54: 対応(tailWork)はなくした(データは残す)。レビュー依頼紙は 並び順のマークの下へ移した
