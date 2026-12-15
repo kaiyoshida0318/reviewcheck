@@ -1028,7 +1028,7 @@ body.mode-title2 #rankingKindFilterGroup { display: none !important; }
 /* v8.64: 卒業済 と 一番右の「卒業予定・件数到達」 */
 .tsf-btn.tr-done { color: #455a64; border-color: rgba(69,90,100,0.45); }
 .tsf-btn.tr-done.active { background: #455a64; border-color: #455a64; color: #fff; }
-.tsf-btn.tr-reached { margin-left: auto; color: #e65100; border-color: rgba(230,81,0,0.45); font-weight: 700; }
+.tsf-btn.tr-reached { color: #e65100; border-color: rgba(230,81,0,0.45); font-weight: 700; }
 .tsf-btn.tr-reached.has-hit { background: #fff3e0; }
 .tsf-btn.tr-reached.active { background: #e65100; border-color: #e65100; color: #fff; }
 .tsf-btn.tw-wip.active { background: #e65100; border-color: #e65100; color: #fff; }
@@ -1201,8 +1201,9 @@ body.bulk-edit-mode .col-ranking .ttail-copied-x { pointer-events: auto; }
 body.bulk-edit-mode .col-ranking .ttail-select { pointer-events: auto; }
 /* v8.64: レビュー依頼紙(左半分) + 目安の件数(右半分) */
 .ttail-review-row { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); margin-top: 4px; }
-.ttail-review-row .ttail-select { flex: 1 1 0; min-width: 0; width: auto; margin-top: 0; padding: 4px 3px; font-size: 9px; }
-.ttail-review-goal { flex: 1 1 0; min-width: 0; box-sizing: border-box; padding: 3px 6px; font-family: inherit; font-size: 10px; font-weight: 700; text-align: right; color: var(--text); background: var(--surface); border: 1px solid var(--border2); border-radius: var(--radius-sm); }
+.ttail-review-row .ttail-select { flex: 1 1 0; min-width: 0; width: auto; margin-top: 0; padding: 4px 3px; font-size: 9px; text-align: center; text-align-last: center; }   /* v8.65: 中央揃え */
+.ttail-review-goal { flex: 1 1 0; min-width: 0; box-sizing: border-box; padding: 3px 6px; font-family: inherit; font-size: 10px; font-weight: 700; text-align: center; color: var(--text); background: var(--surface); border: 1px solid var(--border2); border-radius: var(--radius-sm); -moz-appearance: textfield; }   /* v8.65: 中央揃え */
+.ttail-review-goal::-webkit-outer-spin-button, .ttail-review-goal::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }   /* 上下の矢印で中央がずれないように消す */
 .ttail-review-goal::placeholder { color: var(--text3); font-weight: 400; }
 .ttail-review-goal.is-reached { color: #e65100; background: #fff3e0; border-color: rgba(230,81,0,0.5); }   /* v8.64: 卒業予定で件数到達 */
 .ttail-review-goal:focus { outline: none; border-color: #1976d2; box-shadow: 0 0 0 2px rgba(25,118,210,0.15); }
@@ -1688,7 +1689,7 @@ body.resize-mode .col-align-btns { display: flex; }
       </div>
     </div>
     <!-- v8.13: バージョンはショップ切替のすぐ右に置く(右側が混むため) -->
-    <span class="build-date">v8.64</span>
+    <span class="build-date">v8.65</span>
   </div>
 
   <div class="header-right">
@@ -5435,15 +5436,15 @@ function _renderTailReviewRow(counts, rprTotal, allTotal) {
   let html = `<span class="toolbar-label"><span class="auto-pill manual-pill" title="各行のドロップダウンで、自分で選んで付けます">手動選択</span>📄 レビュー依頼紙同梱:</span>`;   // v8.58
   html += `<button type="button" class="tsf-btn${cur === null ? ' active' : ''}" onclick="setTailReviewFilter(null)" title="通常商品をすべて表示">全体 <span class="tsf-count">(${allTotal})</span></button>`;   // v8.61
   html += `<button type="button" class="tsf-btn tr-all${cur === 'all' ? ' active' : ''}" onclick="setTailReviewFilter('all')" title="型番が RPR の商品だけ表示(もう一度押すと 全体 に戻る)">RPR全体 <span class="tsf-count">(${rprTotal})</span></button>`;
+  const nr = counts.__reached || 0;
+  const reachedBtn = `<button type="button" class="tsf-btn tr-reached${nr > 0 ? ' has-hit' : ''}${cur === 'reached' ? ' active' : ''}" onclick="setTailReviewFilter('reached')"`
+    + ` title="卒業予定 で、各行の右の数字(目安の件数)にレビュー件数が届いた商品だけ表示(もう一度押すと 全体 に戻る)">🎯 卒業予定・件数到達 <span class="tsf-count">(${nr})</span></button>`;
   for (const o of TTAIL_REVIEW_OPTS) {
+    if (o.key === 'done') html += reachedBtn;   // v8.65: 卒業予定 と 卒業済 のあいだ
     html += `<button type="button" class="tsf-btn ${o.cls}${cur === o.key ? ' active' : ''}" onclick="setTailReviewFilter('${_escape(o.key)}')" title="${_escape(o.key ? o.label + 'の商品だけ表示' : '型番が RPR の商品のうち、未設定のものだけ表示')}(もう一度押すと 全体 に戻る)">`
       + `${_escape(o.label)} <span class="tsf-count">(${counts[o.key] || 0})</span></button>`;
   }
   html += `<span class="tr-note">※ RPR全体・未設定 は型番 <strong>RPR</strong> の商品だけ。ほかは選んだ商品すべて</span>`;
-  // v8.64: 一番右。卒業予定 で、右の数字にレビュー件数が届いた商品だけ
-  const nr = counts.__reached || 0;
-  html += `<button type="button" class="tsf-btn tr-reached${nr > 0 ? ' has-hit' : ''}${cur === 'reached' ? ' active' : ''}" onclick="setTailReviewFilter('reached')"`
-    + ` title="卒業予定 で、各行の右の数字(目安の件数)にレビュー件数が届いた商品だけ表示(もう一度押すと 全体 に戻る)">🎯 卒業予定・件数到達 <span class="tsf-count">(${nr})</span></button>`;
   box.innerHTML = html;
 }
 function setTitleQuery(q) {
