@@ -1036,7 +1036,13 @@ body.mode-title2 #rankingKindFilterGroup { display: none !important; }
 .tsf-btn.tr-reached.has-hit { background: #fff3e0; }
 .tsf-btn.tr-reached.active { background: #e65100; border-color: #e65100; color: #fff; }
 /* v8.66: adcheck の撤退予定 */
-.ttail-withdraw { margin-top: 4px; padding: 2px 6px; font-size: 10px; font-weight: 700; text-align: center; color: #b71c1c; background: #ffebee; border: 1px solid rgba(183,28,28,0.3); border-radius: var(--radius-sm); }
+.ttail-review-fixed { display: flex; align-items: center; justify-content: center; min-width: 0; padding: 3px 4px; font-size: 9.5px; font-weight: 700; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: #b71c1c; background: #ffebee; border: 1px solid rgba(183,28,28,0.3); border-radius: var(--radius-sm); cursor: default; user-select: none; }
+.ttail-review-fixed.is-done { color: #455a64; background: #eceff1; border-color: rgba(69,90,100,0.35); }
+.ttail-withdraw-btn { min-width: 0; padding: 3px 4px; font-family: inherit; font-size: 10px; font-weight: 700; color: #455a64; background: var(--surface); border: 1px solid rgba(69,90,100,0.45); border-radius: var(--radius-sm); cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; transition: all 0.1s; }
+.ttail-withdraw-btn:hover { color: #fff; background: #455a64; border-color: #455a64; }
+.ttail-withdraw-btn.is-undo { font-weight: 600; color: var(--text3); border-color: var(--border2); }
+.ttail-withdraw-btn.is-undo:hover { color: #fff; background: var(--text2); border-color: var(--text2); }
+body.bulk-edit-mode .col-ranking .ttail-withdraw-btn { pointer-events: auto; }
 .tsf-btn.tw-wip.active { background: #e65100; border-color: #e65100; color: #fff; }
 .tsf-btn { display: inline-flex; align-items: center; gap: 4px; padding: 4px 10px; font-family: inherit; font-size: 11px; font-weight: 600; color: var(--text2); background: var(--surface); border: 1px solid var(--border2); border-radius: var(--radius-sm); cursor: pointer; white-space: nowrap; transition: all 0.12s; }
 .tsf-btn:hover { background: var(--surface2); }
@@ -1695,7 +1701,7 @@ body.resize-mode .col-align-btns { display: flex; }
       </div>
     </div>
     <!-- v8.13: バージョンはショップ切替のすぐ右に置く(右側が混むため) -->
-    <span class="build-date">v8.69</span>
+    <span class="build-date">v8.70</span>
   </div>
 
   <div class="header-right">
@@ -5460,7 +5466,7 @@ function _renderTailReviewRow(counts, rprTotal, allTotal) {
       + `${_escape(o.label)} <span class="tsf-count">(${counts[o.key] || 0})</span></button>`;
   }
   // v8.66 の「▲ 撤退予定」ボタンは v8.69 でなくした(撤退予定は 件数到達 にだけ出す)
-  html += `<span class="tr-note">※ RPR全体・未設定は型番 <strong>RPR</strong> の商品だけ。adcheck の撤退予定(RPR)は件数到達に入り、卒業済にするとそこへ移ります${_adStatusState === 'error' ? '（adcheck を読み込めませんでした）' : ''}</span>`;
+  html += `<span class="tr-note">※ RPR全体・未設定は型番 <strong>RPR</strong> の商品だけ。adcheck の撤退予定(RPR)は件数到達に入り、各行の「✓ 卒業済にする」で卒業済へ移ります${_adStatusState === 'error' ? '（adcheck を読み込めませんでした）' : ''}</span>`;
   box.innerHTML = html;
 }
 function setTitleQuery(q) {
@@ -8332,6 +8338,18 @@ function onTailReviewChange(sel) {
   scheduleGitHubSave();
   _renderTailFilterRows();
 }
+// v8.70: 撤退予定の行の「✓ 卒業済にする」/「↩ 戻す」。押したらすぐ表を描き直して、件数到達 ⇄ 卒業済 に移す
+function setTailWithdrawDone(btn, on) {
+  const code = btn && btn.dataset.code;
+  const p = code && productCache[code];
+  if (!p) return;
+  if (on) p.tailReview = 'done'; else delete p.tailReview;
+  _touchUpdatedAt(code);
+  saveCache();
+  scheduleGitHubSave();
+  renderProducts();
+  _showToast(on ? '✓ 卒業済にしました' : '↩ 件数到達に戻しました', 'success');
+}
 // v8.64: レビュー依頼紙を入れる目安の件数(p.tailReviewGoal)。0 以上の整数。空なら消す
 function _tailReviewGoal(p) {
   const v = p ? p.tailReviewGoal : null;
@@ -8470,7 +8488,19 @@ function _renderTitleTailCell(code, p) {
     + `</div>`;
   // v8.53: レビュー依頼紙同梱。v8.56 で 見た目確認・コピー の下へ
   // v8.64: どの商品にも出す(全体でも消えない)。見た目確認と同じ半分の幅にして、右に目安の件数を入れる欄
-  {
+  // v8.70: adcheck の撤退予定(RPR)はドロップダウンを選べなくし、固定の表示 + 「卒業済にする」ボタンだけにする
+  const wl = _adWithdrawLabel(p);
+  if (wl) {
+    const done = _tailReviewKey(p) === 'done';
+    const tip = `adcheck の区分: ${_escape(wl)}。`;
+    html += `<div class="ttail-btn-row ttail-review-row">`
+      + (done
+        ? `<div class="ttail-review-fixed ttail-withdraw is-done" title="${tip}依頼紙を外して 卒業済 にしました(卒業済 に出ます)">✓ 卒業済（撤退予定）</div>`
+          + `<button type="button" class="ttail-withdraw-btn is-undo" data-code="${_escape(code)}" onclick="setTailWithdrawDone(this, false)" title="卒業済をやめて、件数到達 に戻す">↩ 戻す</button>`
+        : `<div class="ttail-review-fixed ttail-withdraw" title="${tip}レビューを集めなくてよいので、ドロップダウンは選べず「🎯 卒業予定・件数到達」だけに出ます。依頼紙を外したら右の「卒業済にする」を押してください">▲ 撤退予定 → 件数到達</div>`
+          + `<button type="button" class="ttail-withdraw-btn" data-code="${_escape(code)}" onclick="setTailWithdrawDone(this, true)" title="依頼紙を外したら押す。件数到達 から 卒業済 に移ります">✓ 卒業済にする</button>`)
+      + `</div>`;
+  } else {
     const rk = _tailReviewKey(p);
     const goal = _tailReviewGoal(p);
     html += `<div class="ttail-btn-row ttail-review-row">`
@@ -8484,9 +8514,6 @@ function _renderTitleTailCell(code, p) {
       + ` value="${goal === null ? '' : goal}" placeholder="件数" onchange="onTailReviewGoalChange(this)"`
       + ` title="この件数に届いたら レビュー依頼紙を入れる目安(数字だけ。空にすると消える)。卒業予定 で届くと オレンジ になり、上の「🎯 卒業予定・件数到達」に出る">`
       + `</div>`;
-    // v8.66: adcheck で撤退予定なら印を出す(レビューを集めなくてよい → 件数到達へ)
-    const wl = _adWithdrawLabel(p);   // 卒業済にしても印は残す(なぜ卒業したか分かるように)
-    if (wl) html += `<div class="ttail-withdraw" title="adcheck の区分: ${_escape(wl)}。レビューを集めなくてよいので「🎯 卒業予定・件数到達」だけに出ます。依頼紙を外したら 卒業済 にしてください">▲ 撤退予定（adcheck）</div>`;
   }
   // v8.06: コピー履歴の印 → v8.57 でなくした(コピーしたら終わり。前の履歴のデータは残す)
   // v8.54: 対応(tailWork)はなくした(データは残す)。レビュー依頼紙は 並び順のマークの下へ移した
