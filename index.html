@@ -1025,6 +1025,12 @@ body.mode-title2 #rankingKindFilterGroup { display: none !important; }
 .tsf-btn.tr-grad.active { background: #00796b; border-color: #00796b; color: #fff; }
 .tsf-btn.tr-fight { color: #6a1b9a; border-color: rgba(106,27,154,0.45); }
 .tsf-btn.tr-fight.active { background: #6a1b9a; border-color: #6a1b9a; color: #fff; }
+/* v8.64: 卒業済 と 一番右の「卒業予定・件数到達」 */
+.tsf-btn.tr-done { color: #455a64; border-color: rgba(69,90,100,0.45); }
+.tsf-btn.tr-done.active { background: #455a64; border-color: #455a64; color: #fff; }
+.tsf-btn.tr-reached { margin-left: auto; color: #e65100; border-color: rgba(230,81,0,0.45); font-weight: 700; }
+.tsf-btn.tr-reached.has-hit { background: #fff3e0; }
+.tsf-btn.tr-reached.active { background: #e65100; border-color: #e65100; color: #fff; }
 .tsf-btn.tw-wip.active { background: #e65100; border-color: #e65100; color: #fff; }
 .tsf-btn { display: inline-flex; align-items: center; gap: 4px; padding: 4px 10px; font-family: inherit; font-size: 11px; font-weight: 600; color: var(--text2); background: var(--surface); border: 1px solid var(--border2); border-radius: var(--radius-sm); cursor: pointer; white-space: nowrap; transition: all 0.12s; }
 .tsf-btn:hover { background: var(--surface2); }
@@ -1189,9 +1195,18 @@ body.bulk-edit-mode .col-ranking .ttail-copied-x { pointer-events: auto; }
 .ttail-select.tr-none  { color: var(--text3); }
 .ttail-select.tr-grad  { color: #00796b; background: #e0f2f1; border-color: rgba(0,121,107,0.35); font-weight: 700; }
 .ttail-select.tr-fight { color: #6a1b9a; background: #f3e5f5; border-color: rgba(106,27,154,0.35); font-weight: 700; }
+.ttail-select.tr-done  { color: #455a64; background: #eceff1; border-color: rgba(69,90,100,0.35); font-weight: 700; }
 /* 手で選び直した並び順は、左に印を出して自動判定と区別する */
 .ttail-select.ttail-order.is-manual { box-shadow: inset 3px 0 0 #1976d2; }
 body.bulk-edit-mode .col-ranking .ttail-select { pointer-events: auto; }
+/* v8.64: レビュー依頼紙(左半分) + 目安の件数(右半分) */
+.ttail-review-row { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); margin-top: 4px; }
+.ttail-review-row .ttail-select { flex: 1 1 0; min-width: 0; width: auto; margin-top: 0; padding: 4px 3px; font-size: 9px; }
+.ttail-review-goal { flex: 1 1 0; min-width: 0; box-sizing: border-box; padding: 3px 6px; font-family: inherit; font-size: 10px; font-weight: 700; text-align: right; color: var(--text); background: var(--surface); border: 1px solid var(--border2); border-radius: var(--radius-sm); }
+.ttail-review-goal::placeholder { color: var(--text3); font-weight: 400; }
+.ttail-review-goal.is-reached { color: #e65100; background: #fff3e0; border-color: rgba(230,81,0,0.5); }   /* v8.64: 卒業予定で件数到達 */
+.ttail-review-goal:focus { outline: none; border-color: #1976d2; box-shadow: 0 0 0 2px rgba(25,118,210,0.15); }
+body.bulk-edit-mode .col-ranking .ttail-review-goal { pointer-events: auto; }
 /* v7.95: ヘッダーの3つの並べ替えボタン */
 /* v8.02: 4つを必ず横1列に並べる。折り返さないぶん文字は小さく、余白は詰める */
 .ttail-sort-buttons { display: flex; gap: 1px; margin-top: 3px; flex-wrap: nowrap; }
@@ -1673,7 +1688,7 @@ body.resize-mode .col-align-btns { display: flex; }
       </div>
     </div>
     <!-- v8.13: バージョンはショップ切替のすぐ右に置く(右側が混むため) -->
-    <span class="build-date">v8.63</span>
+    <span class="build-date">v8.64</span>
   </div>
 
   <div class="header-right">
@@ -5204,9 +5219,12 @@ function _tailReviewSel() { return currentTailReviewFilter; }
 // v8.59: タイトルの途中に RPR がある商品(並び順が「問題有り」になる、直したい商品)も入れる
 function _isRprProduct(p) { return _tailCodeHit(p, 'a', 'RPR') || _titleTokens(p && p.apiTitle).indexOf('RPR') >= 0; }
 function _passesTailReviewFilter(p) {
-  // v8.61: 全体(null)なら通常商品すべて。RPR全体・未設定・卒業予定・ずっと戦う は RPR の商品だけ
+  // v8.61: 全体(null)なら通常商品すべて。RPR全体・未設定 は RPR の商品だけ
+  // v8.64: どの行にもドロップダウンを出すので、卒業予定・ずっと戦う は RPR でなくても選んだ商品を出す
   const sel = _tailReviewSel();
   if (sel === null) return true;
+  if (sel === 'reached') return _tailReviewReached(p);   // v8.64
+  if (TTAIL_REVIEW_PICKED.indexOf(sel) >= 0) return _tailReviewKey(p) === sel;
   if (!_isRprProduct(p)) return false;
   return sel === 'all' || _tailReviewKey(p) === sel;
 }
@@ -5396,7 +5414,11 @@ function _renderTailFilterRows(codes) {
     if (!p || p.status === 'ignore') continue;
     oc[_tailOrderValue(p)] = (oc[_tailOrderValue(p)] || 0) + 1;
     wc[_tailWorkKey(p)] = (wc[_tailWorkKey(p)] || 0) + 1;
-    if (_isRprProduct(p)) { rc[_tailReviewKey(p)] = (rc[_tailReviewKey(p)] || 0) + 1; rprTotal++; }   // v8.53 / v8.56: RPR の商品だけ
+    // v8.53 / v8.56: 未設定・RPR全体 は RPR の商品だけ。v8.64: 卒業予定・ずっと戦う は選んだ商品すべて
+    { const rk = _tailReviewKey(p), rpr = _isRprProduct(p);
+      if (rpr) rprTotal++;
+      if (rk ? true : rpr) rc[rk] = (rc[rk] || 0) + 1;
+      if (_tailReviewReached(p)) rc.__reached = (rc.__reached || 0) + 1; }   // v8.64
     total++;
   }
   _renderTailFilterRow('tailOrderRow', '<span class="auto-pill" title="現在のタイトルから自動で判定しています">自動抽出</span>🔢 並び順:', TTAIL_ORDER_OPTS, oc, total, currentTailOrderFilter, 'setTailOrderFilter');
@@ -5414,10 +5436,14 @@ function _renderTailReviewRow(counts, rprTotal, allTotal) {
   html += `<button type="button" class="tsf-btn${cur === null ? ' active' : ''}" onclick="setTailReviewFilter(null)" title="通常商品をすべて表示">全体 <span class="tsf-count">(${allTotal})</span></button>`;   // v8.61
   html += `<button type="button" class="tsf-btn tr-all${cur === 'all' ? ' active' : ''}" onclick="setTailReviewFilter('all')" title="型番が RPR の商品だけ表示(もう一度押すと 全体 に戻る)">RPR全体 <span class="tsf-count">(${rprTotal})</span></button>`;
   for (const o of TTAIL_REVIEW_OPTS) {
-    html += `<button type="button" class="tsf-btn ${o.cls}${cur === o.key ? ' active' : ''}" onclick="setTailReviewFilter('${_escape(o.key)}')" title="型番が RPR の商品のうち、${_escape(o.label)}のものだけ表示(もう一度押すと 全体 に戻る)">`
+    html += `<button type="button" class="tsf-btn ${o.cls}${cur === o.key ? ' active' : ''}" onclick="setTailReviewFilter('${_escape(o.key)}')" title="${_escape(o.key ? o.label + 'の商品だけ表示' : '型番が RPR の商品のうち、未設定のものだけ表示')}(もう一度押すと 全体 に戻る)">`
       + `${_escape(o.label)} <span class="tsf-count">(${counts[o.key] || 0})</span></button>`;
   }
-  html += `<span class="tr-note">※ レビュー依頼紙同梱は、型番が <strong>RPR</strong>（レビュープレゼント依頼用紙）の商品だけが対象です（RPR全体 = 未設定 + 卒業予定 + ずっと戦う）</span>`;
+  html += `<span class="tr-note">※ RPR全体・未設定 は型番 <strong>RPR</strong> の商品だけ。ほかは選んだ商品すべて</span>`;
+  // v8.64: 一番右。卒業予定 で、右の数字にレビュー件数が届いた商品だけ
+  const nr = counts.__reached || 0;
+  html += `<button type="button" class="tsf-btn tr-reached${nr > 0 ? ' has-hit' : ''}${cur === 'reached' ? ' active' : ''}" onclick="setTailReviewFilter('reached')"`
+    + ` title="卒業予定 で、各行の右の数字(目安の件数)にレビュー件数が届いた商品だけ表示(もう一度押すと 全体 に戻る)">🎯 卒業予定・件数到達 <span class="tsf-count">(${nr})</span></button>`;
   box.innerHTML = html;
 }
 function setTitleQuery(q) {
@@ -8114,9 +8140,18 @@ const TTAIL_ORDER_OPTS = [
 // v8.53: レビュー依頼紙同梱。手で付ける印(p.tailReview)
 const TTAIL_REVIEW_OPTS = [
   { key: '',      label: '未設定',     cls: 'tr-none' },
+  { key: 'fight', label: 'ずっと戦う', cls: 'tr-fight' },   // v8.64: 並びを 未設定 → ずっと戦う → 卒業予定 → 卒業済 に
   { key: 'grad',  label: '卒業予定',   cls: 'tr-grad' },
-  { key: 'fight', label: 'ずっと戦う', cls: 'tr-fight' },
+  { key: 'done',  label: '卒業済',     cls: 'tr-done' },    // v8.64: 新しく追加
 ];
+const TTAIL_REVIEW_PICKED = ['fight', 'grad', 'done'];   // v8.64: RPR でなくても、選んだ商品なら絞り込みに出す
+// v8.64: 卒業予定 で、右の数字(目安の件数)にレビュー件数が届いた商品
+function _tailReviewReached(p) {
+  if (!p || _tailReviewKey(p) !== 'grad') return false;
+  const goal = _tailReviewGoal(p);
+  const n = Number(p.reviewCount);
+  return goal !== null && isFinite(n) && n >= goal;
+}
 function _tailReviewCls(k) { const o = TTAIL_REVIEW_OPTS.find(x => x.key === k); return o ? o.cls : 'tr-none'; }
 const TTAIL_WORK_OPTS = [
   { key: '',    label: '対応なし', cls: 'tw-none' },
@@ -8183,11 +8218,32 @@ function onTailReviewChange(sel) {
   const val = TTAIL_REVIEW_OPTS.some(o => o.key === sel.value) ? sel.value : '';
   if (!val) delete p.tailReview; else p.tailReview = val;
   sel.className = 'ttail-select ttail-review ' + _tailReviewCls(val);
+  { const gi = sel.parentElement && sel.parentElement.querySelector('.ttail-review-goal'); if (gi) gi.classList.toggle('is-reached', _tailReviewReached(p)); }   // v8.64
   _touchUpdatedAt(code);
   _flashCell(sel.closest('td'));
   saveCache();
   scheduleGitHubSave();
   _renderTailFilterRows();
+}
+// v8.64: レビュー依頼紙を入れる目安の件数(p.tailReviewGoal)。0 以上の整数。空なら消す
+function _tailReviewGoal(p) {
+  const v = p ? p.tailReviewGoal : null;
+  return (typeof v === 'number' && isFinite(v) && v >= 0) ? Math.floor(v) : null;
+}
+function onTailReviewGoalChange(inp) {
+  const code = inp.dataset.code;
+  const p = productCache[code];
+  if (!p) return;
+  const raw = String(inp.value || '').replace(/[０-９]/g, ch => String.fromCharCode(ch.charCodeAt(0) - 0xFEE0)).trim();
+  const n = raw === '' ? null : Math.floor(Number(raw));
+  if (n === null || !isFinite(n) || n < 0) { delete p.tailReviewGoal; inp.value = ''; }
+  else { p.tailReviewGoal = n; inp.value = String(n); }
+  inp.classList.toggle('is-reached', _tailReviewReached(p));
+  _touchUpdatedAt(code);
+  _flashCell(inp.closest('td'));
+  saveCache();
+  scheduleGitHubSave();
+  _renderTailFilterRows();   // 上の「件数到達」の数も直す
 }
 function onTailWorkChange(sel) {
   const code = sel.dataset.code;
@@ -8305,15 +8361,22 @@ function _renderTitleTailCell(code, p) {
     + `<button type="button" class="ttail-copy" data-code="${_escape(code)}"`
     + ` onclick="copyTailFixedTitle(this)" title="型番を付け直したタイトルを、モーダルを開かずにそのままコピーします">適切なタイトルでコピー</button>`
     + `</div>`;
-  // v8.53: レビュー依頼紙同梱。v8.56 で 見た目確認・コピー の下へ。型番が RPR の商品だけに出す
-  if (_isRprProduct(p)) {
+  // v8.53: レビュー依頼紙同梱。v8.56 で 見た目確認・コピー の下へ
+  // v8.64: どの商品にも出す(全体でも消えない)。見た目確認と同じ半分の幅にして、右に目安の件数を入れる欄
+  {
     const rk = _tailReviewKey(p);
-    html += `<select class="ttail-select ttail-review ${_tailReviewCls(rk)}"`
-      + ` data-code="${_escape(code)}" onchange="onTailReviewChange(this)" title="レビュー依頼紙同梱(卒業予定 / ずっと戦う)。型番が RPR の商品だけ">`;
+    const goal = _tailReviewGoal(p);
+    html += `<div class="ttail-btn-row ttail-review-row">`
+      + `<select class="ttail-select ttail-review ${_tailReviewCls(rk)}"`
+      + ` data-code="${_escape(code)}" onchange="onTailReviewChange(this)" title="レビュー依頼紙同梱(未設定 / 卒業予定 / ずっと戦う)">`;
     for (const o of TTAIL_REVIEW_OPTS) {
-      html += `<option value="${_escape(o.key)}"${rk === o.key ? ' selected' : ''}>${_escape(o.key ? o.label : 'レビュー依頼紙: 未設定')}</option>`;
+      html += `<option value="${_escape(o.key)}"${rk === o.key ? ' selected' : ''}>${_escape(o.key ? o.label : '依頼紙: 未設定')}</option>`;   // v8.64: 半分の幅に収まるよう短く
     }
-    html += `</select>`;
+    html += `</select>`
+      + `<input type="number" class="ttail-review-goal${_tailReviewReached(p) ? ' is-reached' : ''}" data-code="${_escape(code)}" min="0" step="1" inputmode="numeric"`
+      + ` value="${goal === null ? '' : goal}" placeholder="件数" onchange="onTailReviewGoalChange(this)"`
+      + ` title="この件数に届いたら レビュー依頼紙を入れる目安(数字だけ。空にすると消える)。卒業予定 で届くと オレンジ になり、上の「🎯 卒業予定・件数到達」に出る">`
+      + `</div>`;
   }
   // v8.06: コピー履歴の印 → v8.57 でなくした(コピーしたら終わり。前の履歴のデータは残す)
   // v8.54: 対応(tailWork)はなくした(データは残す)。レビュー依頼紙は 並び順のマークの下へ移した
