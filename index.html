@@ -1701,7 +1701,7 @@ body.resize-mode .col-align-btns { display: flex; }
       </div>
     </div>
     <!-- v8.13: バージョンはショップ切替のすぐ右に置く(右側が混むため) -->
-    <span class="build-date">v8.70</span>
+    <span class="build-date">v8.71</span>
   </div>
 
   <div class="header-right">
@@ -3125,7 +3125,7 @@ body.resize-mode .col-align-btns { display: flex; }
         <input type="password" class="modal-input pat-input" id="denreiKeyInput" placeholder="伝令ちゃん側で発行したキー">
         <button type="button" class="pat-toggle-btn" id="denreiKeyToggleBtn" onclick="toggleDenreiKeyVisibility()" title="表示/非表示を切り替え" aria-label="登録キー表示切り替え">👁</button>
       </div>
-      <div class="modal-hint">入れると「🔔 伝令ちゃんに登録」ボタンが<strong>ボタン1回で登録</strong>するようになります。<br>空のままでも使えます（その場合は商品URLをコピーして伝令ちゃんを開きます）。</div>
+      <div class="modal-hint">「🔔 未登録◯件をまとめて登録」で使います。空のときは、全部の商品URLをまとめてコピーして伝令ちゃんを開きます。<br>1件ずつの「🔔 伝令ちゃんに登録」は、キーが無くても伝令ちゃんを開いてそのまま登録します（v8.71）。</div>
     </div>
     <div id="modalStatus" class="modal-status"></div>
     <div class="modal-actions">
@@ -7709,33 +7709,43 @@ async function _denreiPost(code) {
   if (!res.ok) throw new Error((json && json.error) || ('HTTP ' + res.status));
   return json || { ok: true };
 }
-/* 1件登録。ボタンから呼ぶ。 */
-async function registerToDenrei(code, btn) {
+/* 1件登録。ボタンから呼ぶ。
+   v8.71: 登録キーの有無にかかわらず、伝令ちゃんの ?add=1 のURLを新しいタブで開く。
+   伝令ちゃん v0.38.0 以降は、このURLで開くと秒数表示つきで登録し、設定 →「登録ログ」に結果が残る。
+   (前はキーが無いと URL をコピーしてトップを開くだけで、登録の指示が届いていなかった) */
+// 伝令ちゃんでのショップ名(yukaiya / kairy)。reviewcheck の ID から記号を除く(kai-ry → kairy)
+function _denreiShopParam() {
+  return String(_getCurrentShopId() || DEFAULT_SHOP_ID).replace(/[^0-9a-z]/gi, '').toLowerCase();
+}
+function _denreiAddUrl(code) {
+  const p = productCache[code] || {};
+  const q = [
+    'add=1',
+    'url='   + encodeURIComponent(_denreiItemUrl(code)),
+    'code='  + encodeURIComponent(String(code)),
+    'name='  + encodeURIComponent(p.name || ''),
+    'icode=' + encodeURIComponent(p.itemNumber || ''),
+    'shop='  + encodeURIComponent(_denreiShopParam()),
+  ].join('&');
+  return DENREI_TOP_URL + '?' + q;
+}
+let _denreiRefreshOnFocus = false;
+function registerToDenrei(code, btn) {
   const url = _denreiItemUrl(code);
   if (!url) { _showToast('店舗コードが未設定です。⚙ 設定で店舗コードを入れてください', 'error'); return; }
-  if (!_denreiKey()) { await _denreiHandoff([url], '登録キー未設定'); return; }
-  const label = btn ? btn.textContent : '';
-  if (btn) { btn.disabled = true; btn.textContent = '⏳ 登録中…'; }
-  try {
-    const r = await _denreiPost(code);
-    _showToast(r && r.already ? `すでに登録されています（${code}）` : `伝令ちゃんに登録しました（${code}）`, 'success');
-    await fetchDenreiStatus();
-  } catch (e) {
-    const m = String((e && e.message) || e);
-    if (m === 'AUTH') {
-      _showToast('登録キーが違います。⚙ 設定の「伝令ちゃん登録キー」を確認してください', 'error');
-    } else if (m === 'NOROUTE') {
-      _showToast('伝令ちゃん側がまだ一撃登録に対応していません。URLをコピーして画面を開きます', 'info');
-      await _denreiHandoff([url], '伝令ちゃん側が未対応');
-    } else if (m.indexOf('REJECT:') === 0) {
-      _showToast(`伝令ちゃんに断られました（${m.slice(7)}）。ショップ: ${_getCurrentShopId()}`, 'error');
-    } else {
-      _showToast(`登録できませんでした（${m}）。URLをコピーして画面を開きます`, 'error');
-      await _denreiHandoff([url], m);
-    }
-  } finally {
-    // 成功時は再描画でこのボタン自体が消えているので、残っているときだけ戻す
-    if (btn && btn.isConnected) { btn.disabled = false; btn.textContent = label || '🔔 伝令ちゃんに登録'; }
+  // ポップアップで止められないよう、クリックの中ですぐ開く
+  let w = null;
+  try { w = window.open(_denreiAddUrl(code), '_blank'); if (w) w.opener = null; } catch (e) {}
+  if (!w) { _showToast('新しいタブを開けませんでした（ポップアップがブロックされた可能性があります）', 'error'); return; }
+  _showToast(`伝令ちゃんを開きました（${code}）。登録の結果は伝令ちゃんの 設定 →「登録ログ」で確認できます`, 'info');
+  // このタブに戻ってきたら、伝令ちゃんの登録状況を読み直す
+  if (!_denreiRefreshOnFocus) {
+    _denreiRefreshOnFocus = true;
+    window.addEventListener('focus', function once() {
+      window.removeEventListener('focus', once);
+      _denreiRefreshOnFocus = false;
+      try { fetchDenreiStatus(); } catch (e) {}
+    });
   }
 }
 /* 画面にある未登録の商品(除外ぶんを除く)。 */
@@ -7920,7 +7930,7 @@ function _renderDenreiStatusCell(code) {
   if (key === 'none') {
     reg = `<div class="dnr-reg-row"><button type="button" class="dnr-reg-btn"`
       + ` onclick="registerToDenrei('${_escape(code)}', this)"`
-      + ` title="この商品を伝令ちゃんに登録します（登録キーが未設定のときは、商品URLをコピーして伝令ちゃんを開きます）">🔔 伝令ちゃんに登録</button></div>`;
+      + ` title="伝令ちゃんを新しいタブで開いて、この商品を登録します（結果は伝令ちゃんの 設定 →「登録ログ」）">🔔 伝令ちゃんに登録</button></div>`;
   }
   // v8.29: 伝令ちゃんに居る商品は、状態の下から伝令ちゃんのその商品のページへ飛べるようにする
   let open = '';
